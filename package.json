@@ -1,0 +1,24 @@
+{
+  "name": "rosca-protocol",
+  "version": "1.0.0",
+  "description": "ROSCA Protocol - Trustless savings circles on Ethereum",
+  "scripts": {
+    "compile": "node scripts/compile.js",
+    "test": "node test/test.js",
+    "deploy": "node scripts/deploy.js"
+  },
+  "keywords": [
+    "ethereum",
+    "rosca",
+    "defi",
+    "mnee"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.4.0",
+    "dotenv": "^17.2.3",
+    "ethers": "^6.16.0",
+    "solc": "^0.8.24"
+  }
+}
