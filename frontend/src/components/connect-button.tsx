@@ -3,11 +3,27 @@
 import { useAccount, useConnect, useDisconnect } from "wagmi";
 import { Button } from "@/components/ui/button";
 import { shortenAddress } from "@/lib/utils";
+import { useState, useEffect } from "react";
 
 export function ConnectButton() {
   const { address, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
+  const [mounted, setMounted] = useState(false);
+
+  // Fix hydration mismatch - only render wallet UI after mount
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Show loading placeholder during SSR/hydration
+  if (!mounted) {
+    return (
+      <Button disabled>
+        Connect Wallet
+      </Button>
+    );
+  }
 
   if (isConnected && address) {
     return (
@@ -22,12 +38,15 @@ export function ConnectButton() {
     );
   }
 
+  // Find MetaMask connector specifically
+  const metaMaskConnector = connectors.find(c => c.name === "MetaMask");
+
   return (
     <Button
-      onClick={() => connect({ connector: connectors[0] })}
-      disabled={isPending}
+      onClick={() => metaMaskConnector && connect({ connector: metaMaskConnector })}
+      disabled={isPending || !metaMaskConnector}
     >
-      {isPending ? "Connecting..." : "Connect Wallet"}
+      {isPending ? "Connecting..." : "Connect MetaMask"}
     </Button>
   );
 }

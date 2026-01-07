@@ -1,10 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Disable turbopack for WASM compatibility
-  experimental: {
-    turbo: undefined,
-  },
+  // Add empty turbopack config to allow webpack usage
+  turbopack: {},
   // Use webpack for builds
   webpack: (config) => {
     config.resolve.fallback = { fs: false, net: false, tls: false };

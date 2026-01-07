@@ -2191,9 +2191,9 @@ export const contracts = {
   }
 } as const;
 
-// Default addresses (update after deployment)
+// Deployed addresses on Sepolia (Jan 7, 2026)
 export const addresses = {
-  MockMNEE: '0x0000000000000000000000000000000000000000',
-  ReputationRegistry: '0x0000000000000000000000000000000000000000',
-  ROSCAFactory: '0x0000000000000000000000000000000000000000',
+  MockMNEE: '0x51CE39df3fd071F411cA107d4adb428F2A688E2b',
+  ReputationRegistry: '0x19b4B1D19C2900dBf6Ef5035F1a34Ba32A9FCB34',
+  ROSCAFactory: '0xD53725051cd36656966f024f239f9222A7Ba03aB',
 } as const;
