@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sim:wallets": "npx tsx scripts/simulator.ts wallets",
+    "sim:fund": "npx tsx scripts/simulator.ts fund",
+    "sim:seed": "npx tsx scripts/simulator.ts seed",
+    "sim:live": "npx tsx scripts/simulator.ts live",
+    "sim:status": "npx tsx scripts/simulator.ts status"
   },
   "dependencies": {
     "@rainbow-me/rainbowkit": "^2.2.10",
@@ -23,12 +28,14 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^20.19.27",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
     "tailwindcss": "^4",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.21.0",
     "typescript": "^5"
   }
 }

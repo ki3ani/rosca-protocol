@@ -1,53 +1,110 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
 @import "tailwindcss";
 
+/* ============================================
+   ROSCA PROTOCOL - MATERIAL YOU DESIGN SYSTEM
+   Teal Seed Color Palette
+   ============================================ */
+
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 221.2 83.2% 53.3%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222.2 47.4% 11.2%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 221.2 83.2% 53.3%;
-  --radius: 0.5rem;
+  /* Material You Tonal Palette - Teal Seed */
+  --md-primary: 174 100% 24%;           /* #007A73 - Rich teal */
+  --md-on-primary: 0 0% 100%;           /* White */
+  --md-primary-container: 174 60% 90%;  /* #D0F4F1 - Light teal tint */
+  --md-on-primary-container: 174 100% 12%; /* #003D3A - Dark teal */
+
+  --md-secondary: 174 30% 35%;          /* #3D6B68 - Muted teal */
+  --md-secondary-container: 174 40% 88%; /* #CCE8E6 - Soft teal surface */
+  --md-on-secondary-container: 174 50% 15%; /* #1F3D3B */
+
+  --md-tertiary: 38 90% 50%;            /* #E8A820 - Warm amber/gold */
+  --md-on-tertiary: 0 0% 100%;          /* White */
+  --md-tertiary-container: 45 100% 90%; /* #FFF3D0 - Light gold */
+  --md-on-tertiary-container: 35 80% 20%; /* #4A3000 */
+
+  /* Surface Tones */
+  --md-background: 60 20% 99%;          /* #FDFCF8 - Warm off-white */
+  --md-on-background: 0 0% 12%;         /* #1F1F1F - Near black */
+  --md-surface: 60 20% 99%;             /* Same as background */
+  --md-on-surface: 0 0% 12%;            /* #1F1F1F */
+  --md-surface-variant: 60 10% 94%;     /* #F0EDE6 - Subtle tint */
+  --md-on-surface-variant: 0 0% 29%;    /* #494949 */
+
+  /* Surface Containers (Tonal elevation) */
+  --md-surface-container-lowest: 0 0% 100%;  /* #FFFFFF */
+  --md-surface-container-low: 60 15% 97%;    /* #F9F7F3 */
+  --md-surface-container: 60 12% 94%;        /* #F1EEE8 */
+  --md-surface-container-high: 60 10% 91%;   /* #E8E5DF */
+  --md-surface-container-highest: 60 8% 88%; /* #E0DDD7 */
+
+  /* Utility Colors */
+  --md-outline: 0 0% 49%;               /* #7D7D7D - Borders */
+  --md-outline-variant: 0 0% 78%;       /* #C7C7C7 - Subtle borders */
+  --md-error: 0 75% 50%;                /* #DF2020 */
+  --md-on-error: 0 0% 100%;             /* White */
+
+  /* Legacy mappings for shadcn compatibility */
+  --background: var(--md-background);
+  --foreground: var(--md-on-background);
+  --card: var(--md-surface-container);
+  --card-foreground: var(--md-on-surface);
+  --popover: var(--md-surface-container);
+  --popover-foreground: var(--md-on-surface);
+  --primary: var(--md-primary);
+  --primary-foreground: var(--md-on-primary);
+  --secondary: var(--md-secondary-container);
+  --secondary-foreground: var(--md-on-secondary-container);
+  --muted: var(--md-surface-container-high);
+  --muted-foreground: var(--md-on-surface-variant);
+  --accent: var(--md-tertiary);
+  --accent-foreground: var(--md-on-tertiary);
+  --destructive: var(--md-error);
+  --destructive-foreground: var(--md-on-error);
+  --border: var(--md-outline-variant);
+  --input: var(--md-surface-container-high);
+  --ring: var(--md-primary);
+  --radius: 1.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
-  }
-}
+/* ============================================
+   THEME INLINE (Tailwind v4)
+   ============================================ */
 
 @theme inline {
+  /* Material You Colors */
+  --color-md-primary: hsl(var(--md-primary));
+  --color-md-on-primary: hsl(var(--md-on-primary));
+  --color-md-primary-container: hsl(var(--md-primary-container));
+  --color-md-on-primary-container: hsl(var(--md-on-primary-container));
+
+  --color-md-secondary: hsl(var(--md-secondary));
+  --color-md-secondary-container: hsl(var(--md-secondary-container));
+  --color-md-on-secondary-container: hsl(var(--md-on-secondary-container));
+
+  --color-md-tertiary: hsl(var(--md-tertiary));
+  --color-md-on-tertiary: hsl(var(--md-on-tertiary));
+  --color-md-tertiary-container: hsl(var(--md-tertiary-container));
+  --color-md-on-tertiary-container: hsl(var(--md-on-tertiary-container));
+
+  --color-md-background: hsl(var(--md-background));
+  --color-md-on-background: hsl(var(--md-on-background));
+  --color-md-surface: hsl(var(--md-surface));
+  --color-md-on-surface: hsl(var(--md-on-surface));
+  --color-md-surface-variant: hsl(var(--md-surface-variant));
+  --color-md-on-surface-variant: hsl(var(--md-on-surface-variant));
+
+  --color-md-surface-container-lowest: hsl(var(--md-surface-container-lowest));
+  --color-md-surface-container-low: hsl(var(--md-surface-container-low));
+  --color-md-surface-container: hsl(var(--md-surface-container));
+  --color-md-surface-container-high: hsl(var(--md-surface-container-high));
+  --color-md-surface-container-highest: hsl(var(--md-surface-container-highest));
+
+  --color-md-outline: hsl(var(--md-outline));
+  --color-md-outline-variant: hsl(var(--md-outline-variant));
+  --color-md-error: hsl(var(--md-error));
+  --color-md-on-error: hsl(var(--md-on-error));
+
+  /* Legacy shadcn colors */
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
@@ -67,11 +124,238 @@
   --color-ring: hsl(var(--ring));
 }
 
+/* ============================================
+   BASE STYLES
+   ============================================ */
+
 * {
   border-color: hsl(var(--border));
 }
 
 body {
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
+  background-color: hsl(var(--md-background));
+  color: hsl(var(--md-on-background));
+  font-family: 'Roboto', sans-serif;
+  font-weight: 400;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Roboto', sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* ============================================
+   MATERIAL YOU UTILITIES
+   ============================================ */
+
+/* State Layers - opacity overlays for hover/press */
+.state-layer-primary {
+  position: relative;
+}
+.state-layer-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--md-primary));
+  opacity: 0;
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.state-layer-primary:hover::after {
+  opacity: 0.08;
+}
+.state-layer-primary:active::after {
+  opacity: 0.12;
+}
+
+/* Material You Easing */
+.ease-md {
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Pill Button Base */
+.btn-pill {
+  border-radius: 9999px;
+  transition: all 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+.btn-pill:active {
+  transform: scale(0.95);
+}
+
+/* Filled Button */
+.btn-filled {
+  background-color: hsl(var(--md-primary));
+  color: hsl(var(--md-on-primary));
+}
+.btn-filled:hover {
+  background-color: hsl(var(--md-primary) / 0.9);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+/* Tonal Button */
+.btn-tonal {
+  background-color: hsl(var(--md-secondary-container));
+  color: hsl(var(--md-on-secondary-container));
+}
+.btn-tonal:hover {
+  background-color: hsl(var(--md-secondary-container) / 0.85);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+/* Outlined Button */
+.btn-outlined {
+  background-color: transparent;
+  border: 1px solid hsl(var(--md-outline));
+  color: hsl(var(--md-primary));
+}
+.btn-outlined:hover {
+  background-color: hsl(var(--md-primary) / 0.08);
+}
+
+/* Tertiary/FAB Button */
+.btn-tertiary {
+  background-color: hsl(var(--md-tertiary));
+  color: hsl(var(--md-on-tertiary));
+}
+.btn-tertiary:hover {
+  background-color: hsl(var(--md-tertiary) / 0.9);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+/* ============================================
+   CARD STYLES
+   ============================================ */
+
+.card-elevated {
+  background-color: hsl(var(--md-surface-container-low));
+  border-radius: 24px;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  transition: all 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+.card-elevated:hover {
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+.card-filled {
+  background-color: hsl(var(--md-surface-container-highest));
+  border-radius: 24px;
+}
+
+.card-outlined {
+  background-color: hsl(var(--md-surface));
+  border: 1px solid hsl(var(--md-outline-variant));
+  border-radius: 24px;
+}
+
+/* ============================================
+   INPUT STYLES (Material 3 Filled)
+   ============================================ */
+
+.input-filled {
+  background-color: hsl(var(--md-surface-container-highest));
+  border: none;
+  border-bottom: 2px solid hsl(var(--md-on-surface-variant));
+  border-radius: 12px 12px 0 0;
+  padding: 1rem;
+  transition: all 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.input-filled:focus {
+  outline: none;
+  border-bottom-color: hsl(var(--md-primary));
+  background-color: hsl(var(--md-surface-container-high));
+}
+.input-filled::placeholder {
+  color: hsl(var(--md-on-surface) / 0.5);
+}
+
+/* ============================================
+   ORGANIC BLUR SHAPES (Signature MD3 effect)
+   ============================================ */
+
+.blur-shape {
+  position: absolute;
+  border-radius: 100px;
+  filter: blur(64px);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.blur-shape-primary {
+  background: hsl(var(--md-primary));
+}
+
+.blur-shape-secondary {
+  background: hsl(var(--md-secondary-container));
+}
+
+.blur-shape-tertiary {
+  background: hsl(var(--md-tertiary));
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 500ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+.animate-scale-in {
+  animation: scale-in 400ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+/* Stagger delays */
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+
+/* ============================================
+   NUMBER DISPLAY
+   ============================================ */
+
+.number-display {
+  font-family: 'Roboto', sans-serif;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ============================================
+   RESPONSIVE ADJUSTMENTS
+   ============================================ */
+
+@media (max-width: 768px) {
+  h1 { font-size: 2.5rem; }
+  h2 { font-size: 1.75rem; }
+
+  .card-elevated,
+  .card-filled,
+  .card-outlined {
+    border-radius: 16px;
+  }
 }
