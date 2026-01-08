@@ -6,41 +6,38 @@ import { addresses, contracts } from "@/lib/contracts";
 import { parseUnits, formatUnits } from "viem";
 import { useRouter } from "next/navigation";
 
-// Step indicator with emojis
+// Step indicator
 function StepIndicator({ currentStep }: { currentStep: number }) {
-  const steps = [
-    { emoji: "⚙️", label: "Configure" },
-    { emoji: "✅", label: "Approve" },
-    { emoji: "🚀", label: "Create" },
-    { emoji: "🎉", label: "Done!" },
-  ];
+  const steps = ["Configure", "Approve", "Create", "Done"];
 
   return (
-    <div className="flex items-center justify-center mb-10">
+    <div className="flex items-center justify-center mb-8">
       {steps.map((step, index) => (
-        <div key={step.label} className="flex items-center">
+        <div key={step} className="flex items-center">
           <div className="flex flex-col items-center">
             <div
-              className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl transition-all duration-500
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all
                 ${index < currentStep
-                  ? "bg-gradient-to-br from-teal-400 to-teal-600 shadow-lg shadow-teal-500/30"
+                  ? "bg-emerald-500 text-white"
                   : index === currentStep
-                  ? "bg-gradient-to-br from-amber-400 to-amber-600 shadow-xl shadow-amber-500/40 scale-110 animate-pulse"
-                  : "bg-md-surface-container-high"
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-200 text-slate-500"
                 }`}
             >
-              {index < currentStep ? "✓" : step.emoji}
+              {index < currentStep ? (
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              ) : (
+                index + 1
+              )}
             </div>
-            <span className={`text-xs mt-2 font-bold transition-colors duration-300
-              ${index <= currentStep ? "text-md-on-surface" : "text-md-on-surface-variant"}`}>
-              {step.label}
+            <span className={`text-xs mt-1.5 font-medium ${index <= currentStep ? "text-slate-900" : "text-slate-400"}`}>
+              {step}
             </span>
           </div>
           {index < steps.length - 1 && (
-            <div
-              className={`w-12 h-1.5 mx-2 rounded-full transition-all duration-500 -mt-5
-                ${index < currentStep ? "bg-gradient-to-r from-teal-400 to-teal-600" : "bg-md-surface-container-highest"}`}
-            />
+            <div className={`w-12 h-0.5 mx-2 -mt-4 ${index < currentStep ? "bg-emerald-500" : "bg-slate-200"}`} />
           )}
         </div>
       ))}
@@ -48,49 +45,7 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
   );
 }
 
-// Confetti celebration - uses seeded positions to avoid hydration mismatch
-function Confetti() {
-  const [confettiPieces, setConfettiPieces] = useState<Array<{ left: number; color: string; delay: number; duration: number }>>([]);
-
-  useEffect(() => {
-    const colors = ["#14b8a6", "#f59e0b", "#ef4444", "#3b82f6", "#8b5cf6"];
-    const pieces = [...Array(60)].map(() => ({
-      left: Math.random() * 100,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      delay: Math.random() * 2,
-      duration: 2 + Math.random() * 2,
-    }));
-    setConfettiPieces(pieces);
-  }, []);
-
-  if (confettiPieces.length === 0) return null;
-
-  return (
-    <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
-      {confettiPieces.map((piece, i) => (
-        <div
-          key={i}
-          className="absolute w-3 h-3 rounded-sm animate-confetti"
-          style={{
-            left: `${piece.left}%`,
-            backgroundColor: piece.color,
-            animationDelay: `${piece.delay}s`,
-            animationDuration: `${piece.duration}s`,
-          }}
-        />
-      ))}
-      <style jsx>{`
-        @keyframes confetti {
-          0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
-          100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
-        }
-        .animate-confetti { animation: confetti 3s ease-out forwards; }
-      `}</style>
-    </div>
-  );
-}
-
-// Live preview card
+// Preview card
 function PreviewCard({ contribution, members, duration, collateralRate }: {
   contribution: string; members: string; duration: string; collateralRate: number;
 }) {
@@ -99,47 +54,33 @@ function PreviewCard({ contribution, members, duration, collateralRate }: {
   const totalDays = parseInt(members || "0") * parseInt(duration || "0");
 
   return (
-    <div className="relative">
-      {/* Decorative elements */}
-      <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-gradient-to-br from-amber-400/30 to-transparent blur-2xl" />
-      <div className="absolute -bottom-6 -left-6 w-20 h-20 rounded-full bg-gradient-to-br from-teal-400/30 to-transparent blur-2xl" />
+    <div className="bg-white rounded-lg border border-slate-200 p-5">
+      <div className="flex items-center justify-between mb-4">
+        <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">Preview</span>
+      </div>
 
-      <div className="card-elevated p-6 relative border-2 border-amber-500/20">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <span className="inline-flex items-center gap-2 h-8 px-4 rounded-full text-sm font-bold bg-gradient-to-r from-amber-400 to-amber-600 text-white shadow-lg">
-            ✨ Live Preview
-          </span>
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-2xl shadow-lg">
-            💰
-          </div>
+      <div className="mb-5">
+        <p className="text-3xl font-semibold text-slate-900">
+          ${contribution || "0"}
+          <span className="text-base font-normal text-slate-500 ml-1">/ round</span>
+        </p>
+        <p className="text-sm text-slate-500 mt-1">
+          Total Pot: <span className="font-medium text-slate-700">${potSize.toFixed(0)}</span>
+        </p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3 py-4 border-t border-slate-100">
+        <div className="text-center">
+          <p className="text-xl font-semibold text-slate-900">{members || "0"}</p>
+          <p className="text-xs text-slate-500">Members</p>
         </div>
-
-        {/* Main value */}
-        <div className="mb-6">
-          <p className="text-5xl font-bold text-md-on-surface number-display mb-1">
-            ${contribution || "0"}
-            <span className="text-xl font-normal text-md-on-surface-variant ml-2">/round</span>
-          </p>
-          <p className="text-md-on-surface-variant flex items-center gap-2">
-            Total Pot: <span className="font-bold text-amber-500 text-xl">${potSize.toFixed(0)}</span>
-          </p>
+        <div className="text-center border-x border-slate-100">
+          <p className="text-xl font-semibold text-slate-900">{totalDays}</p>
+          <p className="text-xs text-slate-500">Days</p>
         </div>
-
-        {/* Stats grid */}
-        <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-md-surface-container">
-          <div className="text-center">
-            <p className="text-2xl font-bold text-teal-500 number-display">{members || "0"}</p>
-            <p className="text-xs text-md-on-surface-variant">👥 Members</p>
-          </div>
-          <div className="text-center border-x border-md-outline-variant/30">
-            <p className="text-2xl font-bold text-blue-500 number-display">{totalDays}</p>
-            <p className="text-xs text-md-on-surface-variant">📅 Days</p>
-          </div>
-          <div className="text-center">
-            <p className="text-2xl font-bold text-amber-500 number-display">${collateral.toFixed(0)}</p>
-            <p className="text-xs text-md-on-surface-variant">🔒 Collateral</p>
-          </div>
+        <div className="text-center">
+          <p className="text-xl font-semibold text-slate-900">${collateral.toFixed(0)}</p>
+          <p className="text-xs text-slate-500">Collateral</p>
         </div>
       </div>
     </div>
@@ -155,7 +96,6 @@ export default function CreatePage() {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<"input" | "approving" | "creating" | "success">("input");
   const [newRoscaAddress, setNewRoscaAddress] = useState<string | null>(null);
-  const [showConfetti, setShowConfetti] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -210,13 +150,12 @@ export default function CreatePage() {
   const stepNumber = step === "input" ? 0 : step === "approving" ? 1 : step === "creating" ? 2 : 3;
 
   // Tier info
-  const getTierInfo = (r: number) => {
-    if (r > 100) return { emoji: "👑", name: "Veteran", gradient: "from-amber-300 via-yellow-400 to-amber-500" };
-    if (r > 50) return { emoji: "🌟", name: "Trusted", gradient: "from-amber-400 to-amber-600" };
-    if (r > 20) return { emoji: "🌿", name: "Member", gradient: "from-teal-400 to-teal-600" };
-    return { emoji: "🌱", name: "Newcomer", gradient: "from-gray-400 to-gray-500" };
+  const getTierName = (r: number) => {
+    if (r > 100) return "Veteran";
+    if (r > 50) return "Trusted";
+    if (r > 20) return "Member";
+    return "Newcomer";
   };
-  const tierInfo = getTierInfo(rep);
 
   // Effects
   useEffect(() => {
@@ -244,8 +183,6 @@ export default function CreatePage() {
           const newAddress = `0x${roscaCreatedLog.topics[1].slice(-40)}`;
           setNewRoscaAddress(newAddress);
           setStep("success");
-          setShowConfetti(true);
-          setTimeout(() => setShowConfetti(false), 4000);
         }
       }
     }
@@ -292,12 +229,12 @@ export default function CreatePage() {
 
   if (!mounted) {
     return (
-      <div className="max-w-4xl mx-auto py-16">
-        <div className="animate-pulse space-y-8">
-          <div className="h-12 bg-md-surface-container-high rounded-2xl w-1/3 mx-auto" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="h-96 bg-md-surface-container-high rounded-3xl" />
-            <div className="h-64 bg-md-surface-container-high rounded-3xl" />
+      <div className="max-w-3xl mx-auto">
+        <div className="animate-pulse space-y-6">
+          <div className="h-6 bg-slate-200 rounded w-48 mx-auto" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="h-80 bg-slate-100 rounded-lg" />
+            <div className="h-48 bg-slate-100 rounded-lg" />
           </div>
         </div>
       </div>
@@ -306,251 +243,199 @@ export default function CreatePage() {
 
   if (!isConnected) {
     return (
-      <div className="max-w-lg mx-auto text-center py-20">
-        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center mx-auto mb-6 shadow-xl shadow-amber-500/30 animate-bounce">
-          <span className="text-5xl">🔒</span>
+      <div className="max-w-md mx-auto text-center py-12">
+        <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
+          <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
         </div>
-        <h1 className="text-3xl font-bold text-md-on-background mb-4">Connect Your Wallet</h1>
-        <p className="text-lg text-md-on-surface-variant">
-          Please connect your wallet to create a savings circle
-        </p>
+        <h1 className="text-lg font-semibold text-slate-900 mb-2">Connect Your Wallet</h1>
+        <p className="text-sm text-slate-500">Please connect your wallet to create a savings circle</p>
       </div>
     );
   }
 
   return (
-    <div className="relative max-w-4xl mx-auto">
-      {showConfetti && <Confetti />}
-
-      {/* Background decorations */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-[500px] h-[500px] rounded-full bg-gradient-to-br from-amber-400/15 to-transparent blur-3xl" />
-        <div className="absolute bottom-0 -left-40 w-[400px] h-[400px] rounded-full bg-gradient-to-br from-teal-400/10 to-transparent blur-3xl" />
+    <div className="max-w-3xl mx-auto">
+      {/* Header */}
+      <div className="text-center mb-6">
+        <h1 className="text-xl font-semibold text-slate-900">Create Circle</h1>
+        <p className="text-sm text-slate-500">Launch a new savings circle</p>
       </div>
 
-      <div className="relative">
-        {/* Header */}
-        <div className="text-center mb-8 animate-fade-in">
-          <h1 className="text-4xl md:text-5xl font-bold text-md-on-background mb-3 flex items-center justify-center gap-3">
-            <span className="text-5xl">✨</span>
-            Create Your Circle
-          </h1>
-          <p className="text-lg text-md-on-surface-variant">
-            Launch a savings circle and invite others to join
-          </p>
-        </div>
+      <StepIndicator currentStep={stepNumber} />
 
-        <StepIndicator currentStep={stepNumber} />
-
-        {/* Main Content */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Form Side */}
-          <div className="space-y-6 animate-fade-in" style={{ animationDelay: '100ms' }}>
-            {/* Balance Card */}
-            <div className="card-elevated p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-2xl shadow-lg">
-                    💵
-                  </div>
-                  <div>
-                    <p className="text-sm text-md-on-surface-variant">Your Balance</p>
-                    <p className="text-2xl font-bold text-md-on-surface number-display">
-                      ${balance !== undefined ? formatUnits(balance, 6) : "0"}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs text-md-on-surface-variant mb-1">Rep Score</p>
-                  <p className="text-xl font-bold text-amber-500 flex items-center gap-1">
-                    ⭐ {rep}
-                  </p>
-                </div>
+      {/* Main Content */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Form Side */}
+        <div className="space-y-5">
+          {/* Balance Card */}
+          <div className="bg-white rounded-lg border border-slate-200 p-5">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <p className="text-xs text-slate-500 mb-0.5">Your Balance</p>
+                <p className="text-xl font-semibold text-slate-900">
+                  ${balance !== undefined ? formatUnits(balance, 6) : "0"} MNEE
+                </p>
               </div>
-
-              {!hasEnoughBalance && balance !== undefined && (
-                <div className="p-4 rounded-2xl bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/30">
-                  <p className="text-sm text-red-500 font-bold mb-3">
-                    ⚠️ Need ${collateralRequired.toFixed(2)} MNEE for collateral
-                  </p>
-                  <button
-                    onClick={handleMintTestTokens}
-                    disabled={isMinting}
-                    className="h-10 px-5 rounded-full bg-red-500 text-white text-sm font-bold
-                             hover:bg-red-600 active:scale-95 transition-all duration-200 flex items-center gap-2"
-                  >
-                    {isMinting ? (
-                      <>
-                        <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                        </svg>
-                        Minting...
-                      </>
-                    ) : (
-                      <>💸 Mint 10,000 Test MNEE</>
-                    )}
-                  </button>
-                </div>
-              )}
+              <div className="text-right">
+                <p className="text-xs text-slate-500 mb-0.5">Reputation</p>
+                <p className="text-lg font-semibold text-slate-900">{rep}</p>
+              </div>
             </div>
 
-            {/* Configuration Form */}
-            <div className={`card-elevated p-6 space-y-5 transition-all duration-300 ${step !== "input" ? "opacity-50 pointer-events-none" : ""}`}>
-              {/* Contribution Input */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-md-on-surface flex items-center gap-2">
-                  💵 Contribution per Round
-                </label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-md-on-surface-variant">$</span>
-                  <input
-                    type="number"
-                    value={contribution}
-                    onChange={(e) => setContribution(e.target.value)}
-                    placeholder="100"
-                    min="1"
-                    className="w-full h-16 pl-10 pr-20 rounded-2xl bg-md-surface-container-highest border-2 border-transparent
-                             text-2xl font-bold text-md-on-surface focus:ring-0 focus:border-teal-500
-                             focus:bg-md-surface-container-high transition-all duration-200"
-                    disabled={step !== "input"}
-                  />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-md-on-surface-variant">MNEE</span>
-                </div>
-              </div>
+            <div className="flex items-center justify-between text-sm py-2 border-t border-slate-100">
+              <span className="text-slate-500">Tier: <span className="font-medium text-slate-700">{getTierName(rep)}</span></span>
+              <span className="text-slate-500">Collateral: <span className="font-medium text-slate-700">{collateralRate}%</span></span>
+            </div>
 
-              {/* Members Input */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-md-on-surface flex items-center gap-2">
-                  👥 Number of Members
-                </label>
+            {!hasEnoughBalance && balance !== undefined && (
+              <div className="mt-3 p-3 rounded-md bg-amber-50 border border-amber-200">
+                <p className="text-sm text-amber-700 mb-2">
+                  Need ${collateralRequired.toFixed(2)} MNEE for collateral
+                </p>
+                <button
+                  onClick={handleMintTestTokens}
+                  disabled={isMinting}
+                  className="h-8 px-4 rounded-md bg-amber-600 text-white text-sm font-medium hover:bg-amber-700 transition-colors disabled:opacity-50"
+                >
+                  {isMinting ? "Minting..." : "Get Test Tokens"}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Configuration Form */}
+          <div className={`bg-white rounded-lg border border-slate-200 p-5 space-y-4 ${step !== "input" ? "opacity-50 pointer-events-none" : ""}`}>
+            {/* Contribution Input */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Contribution per Round
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
                 <input
                   type="number"
-                  value={members}
-                  onChange={(e) => setMembers(e.target.value)}
-                  placeholder="5"
-                  min="3"
-                  max="12"
-                  className="w-full h-16 px-5 rounded-2xl bg-md-surface-container-highest border-2 border-transparent
-                           text-2xl font-bold text-md-on-surface focus:ring-0 focus:border-teal-500
-                           focus:bg-md-surface-container-high transition-all duration-200"
+                  value={contribution}
+                  onChange={(e) => setContribution(e.target.value)}
+                  placeholder="100"
+                  min="1"
+                  className="w-full h-10 pl-7 pr-16 rounded-md border border-slate-300 text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   disabled={step !== "input"}
                 />
-                <p className="text-xs text-md-on-surface-variant">Between 3 and 12 members</p>
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">MNEE</span>
               </div>
+            </div>
 
-              {/* Duration Input */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-md-on-surface flex items-center gap-2">
-                  ⏱️ Round Duration
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                    placeholder="1"
-                    min="1"
-                    className="w-full h-16 px-5 pr-20 rounded-2xl bg-md-surface-container-highest border-2 border-transparent
-                             text-2xl font-bold text-md-on-surface focus:ring-0 focus:border-teal-500
-                             focus:bg-md-surface-container-high transition-all duration-200"
-                    disabled={step !== "input"}
-                  />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-sm font-bold text-md-on-surface-variant">days</span>
-                </div>
-              </div>
+            {/* Members Input */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Number of Members
+              </label>
+              <input
+                type="number"
+                value={members}
+                onChange={(e) => setMembers(e.target.value)}
+                placeholder="5"
+                min="3"
+                max="12"
+                className="w-full h-10 px-3 rounded-md border border-slate-300 text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                disabled={step !== "input"}
+              />
+              <p className="text-xs text-slate-500 mt-1">Between 3 and 12 members</p>
+            </div>
 
-              {/* Tier badge */}
-              <div className="p-4 rounded-2xl bg-md-surface-container border border-md-outline-variant/30">
-                <div className="flex items-center gap-3">
-                  <span className={`inline-flex items-center gap-2 h-9 px-4 rounded-full text-sm font-bold text-white bg-gradient-to-r ${tierInfo.gradient} shadow-lg`}>
-                    {tierInfo.emoji} {tierInfo.name}
-                  </span>
-                  <span className="text-sm text-md-on-surface-variant">
-                    {collateralRate}% collateral rate
-                  </span>
-                </div>
-                <p className="text-xs text-md-on-surface-variant mt-2">
-                  💡 Complete more ROSCAs to reduce your collateral!
-                </p>
+            {/* Duration Input */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Round Duration
+              </label>
+              <div className="relative">
+                <input
+                  type="number"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder="1"
+                  min="1"
+                  className="w-full h-10 px-3 pr-14 rounded-md border border-slate-300 text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  disabled={step !== "input"}
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">days</span>
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Preview Side */}
-          <div className="space-y-6 animate-fade-in" style={{ animationDelay: '200ms' }}>
-            <PreviewCard
-              contribution={contribution}
-              members={members}
-              duration={duration}
-              collateralRate={collateralRate}
-            />
+        {/* Preview Side */}
+        <div className="space-y-5">
+          <PreviewCard
+            contribution={contribution}
+            members={members}
+            duration={duration}
+            collateralRate={collateralRate}
+          />
 
-            {/* Success State */}
-            {step === "success" && newRoscaAddress && (
-              <div className="card-elevated border-2 border-teal-500/30 bg-gradient-to-br from-teal-500/10 to-transparent p-8 text-center animate-scale-in">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center mx-auto mb-4 shadow-xl shadow-teal-500/30">
-                  <span className="text-4xl">🎉</span>
-                </div>
-                <h3 className="text-2xl font-bold text-md-on-surface mb-2">Circle Created!</h3>
-                <p className="text-md-on-surface-variant mb-6">
-                  Your savings circle is ready. Join now to become the first member!
-                </p>
-                <button
-                  onClick={() => router.push(`/rosca/${newRoscaAddress}`)}
-                  className="h-14 px-8 rounded-full bg-gradient-to-r from-teal-500 to-teal-600 text-white font-bold
-                           hover:shadow-xl hover:shadow-teal-500/30 active:scale-95
-                           transition-all duration-300 inline-flex items-center gap-2"
-                >
-                  🚀 Go to My Circle
-                </button>
+          {/* Success State */}
+          {step === "success" && newRoscaAddress && (
+            <div className="bg-white rounded-lg border border-emerald-200 p-6 text-center">
+              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-3">
+                <svg className="w-5 h-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
               </div>
-            )}
+              <h3 className="text-lg font-semibold text-slate-900 mb-1">Circle Created</h3>
+              <p className="text-sm text-slate-500 mb-4">Your savings circle is ready</p>
+              <button
+                onClick={() => router.push(`/rosca/${newRoscaAddress}`)}
+                className="h-9 px-4 rounded-md bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors"
+              >
+                View Circle
+              </button>
+            </div>
+          )}
 
-            {/* Action Button */}
-            {step !== "success" && (
-              <div>
-                <button
-                  className={`w-full h-16 rounded-full font-bold text-lg transition-all duration-300 active:scale-95
-                    flex items-center justify-center gap-2
-                    ${step === "input" && hasEnoughBalance
-                      ? "bg-gradient-to-r from-amber-400 to-amber-600 text-white hover:shadow-xl hover:shadow-amber-500/30"
-                      : "bg-md-surface-container-high text-md-on-surface-variant cursor-not-allowed"
-                    }`}
-                  onClick={handleApproveAndCreate}
-                  disabled={!hasEnoughBalance || step !== "input"}
-                >
-                  {step === "approving" ? (
-                    <>
-                      <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                      </svg>
-                      {isApproving ? "Confirm in Wallet..." : "Approving..."}
-                    </>
-                  ) : step === "creating" ? (
-                    <>
-                      <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                      </svg>
-                      {isCreating ? "Confirm in Wallet..." : "Creating Circle..."}
-                    </>
-                  ) : !hasEnoughBalance ? (
-                    <>⚠️ Insufficient Balance</>
-                  ) : hasEnoughAllowance ? (
-                    <>🚀 Create Circle</>
-                  ) : (
-                    <>✅ Approve & Create Circle</>
-                  )}
-                </button>
+          {/* Action Button */}
+          {step !== "success" && (
+            <div>
+              <button
+                className={`w-full h-10 rounded-md font-medium text-sm transition-colors flex items-center justify-center gap-2
+                  ${step === "input" && hasEnoughBalance
+                    ? "bg-slate-900 text-white hover:bg-slate-800"
+                    : "bg-slate-200 text-slate-500 cursor-not-allowed"
+                  }`}
+                onClick={handleApproveAndCreate}
+                disabled={!hasEnoughBalance || step !== "input"}
+              >
+                {step === "approving" ? (
+                  <>
+                    <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    {isApproving ? "Confirm in Wallet..." : "Approving..."}
+                  </>
+                ) : step === "creating" ? (
+                  <>
+                    <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    {isCreating ? "Confirm in Wallet..." : "Creating..."}
+                  </>
+                ) : !hasEnoughBalance ? (
+                  "Insufficient Balance"
+                ) : hasEnoughAllowance ? (
+                  "Create Circle"
+                ) : (
+                  "Approve & Create"
+                )}
+              </button>
 
-                <p className="text-xs text-center text-md-on-surface-variant mt-4">
-                  After creating, you&apos;ll need to join as the first member 👋
-                </p>
-              </div>
-            )}
-          </div>
+              <p className="text-xs text-center text-slate-500 mt-3">
+                After creating, you&apos;ll need to join as the first member
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>

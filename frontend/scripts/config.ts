@@ -8,7 +8,8 @@ export const CONFIG = {
   // Sepolia RPC URL - use public endpoint or your own
   RPC_URL: process.env.RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
 
-  // Contract addresses on Sepolia
+  // Contract addresses on Sepolia (Testnet)
+  // NOTE: For mainnet, replace MockMNEE with official MNEE: 0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF
   contracts: {
     MockMNEE: '0x51CE39df3fd071F411cA107d4adb428F2A688E2b' as `0x${string}`,
     ReputationRegistry: '0x19b4B1D19C2900dBf6Ef5035F1a34Ba32A9FCB34' as `0x${string}`,

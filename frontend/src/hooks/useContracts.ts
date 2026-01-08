@@ -187,6 +187,8 @@ export function useRequiredCollateral(userAddress: string | undefined, totalObli
 }
 
 // ============ Token Hooks ============
+// NOTE: Using MockMNEE for testnet demo. For mainnet, replace with:
+// MNEE Mainnet: 0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF
 
 export function useMNEEBalance(userAddress: string | undefined) {
   return useReadContract({
