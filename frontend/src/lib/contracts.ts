@@ -2191,7 +2191,9 @@ export const contracts = {
   }
 } as const;
 
-// Deployed addresses on Sepolia (Jan 7, 2026)
+// Deployed addresses on Sepolia (Testnet)
+// NOTE: For production/mainnet, replace MockMNEE with the official MNEE ERC-20 contract:
+// MNEE Mainnet: 0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF
 export const addresses = {
   MockMNEE: '0x51CE39df3fd071F411cA107d4adb428F2A688E2b',
   ReputationRegistry: '0x19b4B1D19C2900dBf6Ef5035F1a34Ba32A9FCB34',

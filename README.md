@@ -79,11 +79,45 @@ Lower bids = earlier access to funds. Higher patience = bonus surplus payments!
 
 ## Smart Contracts
 
+### Testnet (Sepolia) - Demo Environment
+
 | Contract | Address (Sepolia) | Description |
 |----------|-------------------|-------------|
-| `MockMNEE` | `0x51CE39df3fd071F411cA107d4adb428F2A688E2b` | Test stablecoin |
+| `MockMNEE` | `0x51CE39df3fd071F411cA107d4adb428F2A688E2b` | Test stablecoin (mintable for testing) |
 | `ReputationRegistry` | `0x19b4B1D19C2900dBf6Ef5035F1a34Ba32A9FCB34` | On-chain credit scores |
 | `ROSCAFactory` | `0xD53725051cd36656966f024f239f9222A7Ba03aB` | Creates & tracks ROSCAs |
+
+### Mainnet Configuration
+
+For production deployment with the official MNEE stablecoin:
+
+| Contract | Address (Ethereum Mainnet) |
+|----------|---------------------------|
+| `MNEE` | `0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF` |
+
+**To switch to mainnet:**
+
+1. Update `frontend/src/lib/contracts.ts`:
+   ```typescript
+   export const addresses = {
+     MockMNEE: '0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF', // MNEE Mainnet
+     // ... other contracts deployed to mainnet
+   };
+   ```
+
+2. Update `frontend/scripts/config.ts` (for simulator):
+   ```typescript
+   contracts: {
+     MockMNEE: '0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF',
+     // ...
+   },
+   ```
+
+3. Remove the "Mint Test Tokens" buttons from UI (mainnet MNEE cannot be minted)
+
+4. Deploy `ReputationRegistry` and `ROSCAFactory` to Ethereum mainnet
+
+> **Note:** This demo uses a MockMNEE contract on Sepolia testnet for easy testing. The architecture is production-ready and designed to work with the official MNEE ERC-20 token on Ethereum mainnet.
 
 ---
 
