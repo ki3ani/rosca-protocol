@@ -10,6 +10,27 @@
 
 ---
 
+## 🚀 Quick Start (For Judges)
+
+Run the full demo in 3 commands using an Anvil fork of Ethereum mainnet:
+
+```bash
+# 1. Start local fork (requires mainnet RPC - get free from Alchemy/Infura)
+anvil --fork-url $MAINNET_RPC_URL --chain-id 1 --auto-impersonate
+
+# 2. Deploy contracts to fork (in new terminal)
+node scripts/deploy-fork.js
+
+# 3. Seed demo data & run frontend
+cd frontend && npm install && npm run seed:demo && cp .env.demo .env.local && npm run dev
+```
+
+Open http://localhost:3000 🎉
+
+> **See [README_DEMO.md](README_DEMO.md) for detailed setup instructions, wallet configuration, and troubleshooting.**
+
+---
+
 ## What is ROSCA?
 
 A **Rotating Savings and Credit Association (ROSCA)** is a traditional group savings system used by billions worldwide:
@@ -70,104 +91,97 @@ Lower bids = earlier access to funds. Higher patience = bonus surplus payments!
 | Layer | Technology |
 |-------|------------|
 | **Smart Contracts** | Solidity 0.8.24, Hardhat |
-| **Token** | MNEE Stablecoin (ERC-20) |
-| **Frontend** | Next.js 16, TypeScript, Tailwind CSS |
-| **Wallet** | wagmi, MetaMask |
-| **Network** | Ethereum Sepolia (testnet) |
+| **Token** | MNEE Stablecoin (ERC-20) on Ethereum |
+| **Frontend** | Next.js 16, TypeScript, Tailwind CSS v4 |
+| **Wallet** | wagmi v2, MetaMask |
+| **AI Features** | AWS Bedrock (Claude 3 Haiku) |
+| **Demo Environment** | Anvil fork of Ethereum mainnet |
 
 ---
 
 ## Smart Contracts
 
-### Testnet (Sepolia) - Demo Environment
+### MNEE Token (Hackathon Requirement)
 
-| Contract | Address (Sepolia) | Description |
-|----------|-------------------|-------------|
-| `MockMNEE` | `0x51CE39df3fd071F411cA107d4adb428F2A688E2b` | Test stablecoin (mintable for testing) |
-| `ReputationRegistry` | `0x19b4B1D19C2900dBf6Ef5035F1a34Ba32A9FCB34` | On-chain credit scores |
-| `ROSCAFactory` | `0xD53725051cd36656966f024f239f9222A7Ba03aB` | Creates & tracks ROSCAs |
+| Network | Contract Address |
+|---------|-----------------|
+| **Ethereum Mainnet** | `0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF` |
 
-### Mainnet Configuration
+This is the official MNEE ERC-20 stablecoin required by the hackathon. Our demo uses an **Anvil fork of mainnet**, so this exact contract is available at the same address.
 
-For production deployment with the official MNEE stablecoin:
+### Protocol Contracts
 
-| Contract | Address (Ethereum Mainnet) |
-|----------|---------------------------|
-| `MNEE` | `0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF` |
+| Contract | Purpose |
+|----------|---------|
+| `ROSCA.sol` | Core savings circle logic (join, contribute, bid, settle) |
+| `ROSCAFactory.sol` | Creates & tracks all ROSCA circles |
+| `ReputationRegistry.sol` | On-chain credit scores for collateral discounts |
 
-**To switch to mainnet:**
+### Deployment Options
 
-1. Update `frontend/src/lib/contracts.ts`:
-   ```typescript
-   export const addresses = {
-     MockMNEE: '0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF', // MNEE Mainnet
-     // ... other contracts deployed to mainnet
-   };
-   ```
-
-2. Update `frontend/scripts/config.ts` (for simulator):
-   ```typescript
-   contracts: {
-     MockMNEE: '0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF',
-     // ...
-   },
-   ```
-
-3. Remove the "Mint Test Tokens" buttons from UI (mainnet MNEE cannot be minted)
-
-4. Deploy `ReputationRegistry` and `ROSCAFactory` to Ethereum mainnet
-
-> **Note:** This demo uses a MockMNEE contract on Sepolia testnet for easy testing. The architecture is production-ready and designed to work with the official MNEE ERC-20 token on Ethereum mainnet.
+| Environment | Command | Notes |
+|-------------|---------|-------|
+| **Anvil Fork (Demo)** | `node scripts/deploy-fork.js` | Uses real MNEE, local testing |
+| **Sepolia Testnet** | `node scripts/deploy.js` | Uses MockMNEE for testing |
+| **Ethereum Mainnet** | Update RPC & deploy | Production with real MNEE |
 
 ---
 
-## Quick Start
+## Quick Start (Development)
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 18+
 - MetaMask wallet
-- Sepolia ETH (for gas)
+- [Foundry](https://book.getfoundry.sh/getting-started/installation) (for Anvil)
+- Ethereum mainnet RPC URL (free from [Alchemy](https://alchemy.com) or [Infura](https://infura.io))
 
-### 1. Clone & Install
+### Option A: Anvil Fork (Recommended)
 
 ```bash
-git clone https://github.com/yourusername/rosca-protocol.git
+# Clone & install
+git clone https://github.com/ki3ani/rosca-protocol.git
 cd rosca-protocol
-
-# Install contract dependencies
 npm install
 
-# Install frontend dependencies
-cd frontend
-npm install
-```
+# Terminal 1: Start Anvil fork
+export MAINNET_RPC_URL="https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY"
+anvil --fork-url $MAINNET_RPC_URL --chain-id 1 --auto-impersonate
 
-### 2. Environment Setup
-
-```bash
-# In root directory
-cp .env.example .env
-
-# Add your keys:
-# SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY
-# PRIVATE_KEY=your_wallet_private_key
-```
-
-### 3. Run Frontend
-
-```bash
-cd frontend
+# Terminal 2: Deploy & run
+node scripts/deploy-fork.js
+cd frontend && npm install
+npm run seed:demo          # Generate 50+ realistic circles
+cp .env.demo .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+### Option B: Sepolia Testnet
 
-### 4. Get Test Tokens
+```bash
+# Setup environment
+cp .env.example .env
+# Edit .env with your SEPOLIA_RPC_URL and PRIVATE_KEY
 
-1. Connect MetaMask (Sepolia network)
-2. Go to Profile page
-3. Click "Mint Test Tokens" to get 10,000 MNEE
+# Deploy to Sepolia
+node scripts/deploy.js
+
+# Run frontend
+cd frontend
+npm install
+npm run dev
+```
+
+### Connect Wallet
+
+**For Anvil Fork:**
+1. Add network to MetaMask: RPC `http://127.0.0.1:8545`, Chain ID `1`
+2. Import test account: `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80`
+
+**For Sepolia:**
+1. Switch MetaMask to Sepolia network
+2. Get test ETH from a faucet
+3. Mint test tokens in the app (Profile → Mint Test Tokens)
 
 ---
 
@@ -259,18 +273,33 @@ rosca-protocol/
 
 ROSCA Protocol demonstrates programmable money through:
 
-- **Automated escrow** - Collateral locked and released by smart contract
-- **Scheduled settlements** - Rounds progress automatically
-- **Dynamic pricing** - Auction mechanism for payout priority
-- **Reputation-based terms** - Collateral adjusts to user history
+| Feature | How It Works |
+|---------|--------------|
+| **Automated Escrow** | Collateral locked/released by smart contract |
+| **Scheduled Settlements** | Rounds progress automatically based on time |
+| **Dynamic Pricing** | Auction mechanism for payout priority |
+| **Reputation-Based Terms** | Collateral adjusts to user history (25% → 10%) |
+| **AI-Powered Discovery** | Claude 3 helps users find matching circles |
 
 ### Use of MNEE
 
-All financial operations use MNEE stablecoin:
-- Collateral deposits
-- Monthly contributions
-- Payout distributions
-- Surplus sharing
+All financial operations use the official MNEE stablecoin (`0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF`):
+
+- ✅ Collateral deposits
+- ✅ Round contributions  
+- ✅ Payout distributions
+- ✅ Surplus sharing
+- ✅ Bid amounts
+
+### AI Features
+
+| Feature | Description |
+|---------|-------------|
+| **Circle Finder** | Natural language search for matching circles |
+| **Bid Assistant** | AI recommends optimal bid strategy |
+| **Risk Scoring** | Analyzes circle health and member reliability |
+
+> AI powered by AWS Bedrock (Claude 3 Haiku). Falls back gracefully without credentials.
 
 ---
 
@@ -279,8 +308,9 @@ All financial operations use MNEE stablecoin:
 - [ ] Yield generation on idle collateral (Aave integration)
 - [ ] Private ROSCAs with invite codes
 - [ ] Mobile app (React Native)
-- [ ] Cross-chain deployment
-- [ ] AI agent participation
+- [ ] Cross-chain deployment (Base, Arbitrum)
+- [ ] AI agent autonomous participation
+- [ ] Fiat on/off ramps
 
 ---
 
@@ -292,10 +322,9 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ## Links
 
-- **Live Demo:** [Coming Soon]
-- **Demo Video:** [Coming Soon]
-- **Devpost:** [Coming Soon]
+- **GitHub:** [github.com/ki3ani/rosca-protocol](https://github.com/ki3ani/rosca-protocol)
+- **Demo Guide:** [README_DEMO.md](README_DEMO.md)
 
 ---
 
-Built with care for the MNEE Hackathon 2026
+Built with ❤️ for the **MNEE Hackathon 2026**

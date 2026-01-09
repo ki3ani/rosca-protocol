@@ -3,13 +3,32 @@ import { toast as sonnerToast } from "sonner";
 const ETHERSCAN_BASE = "https://sepolia.etherscan.io";
 
 /**
+ * Check if error is a user rejection
+ */
+function isUserRejection(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = (error as { code?: number })?.code;
+  
+  // MetaMask/wallet rejection codes and messages
+  if (code === 4001) return true;
+  if (code === 4100) return true; // Unauthorized
+  if (message.includes("User rejected") || message.includes("user rejected")) return true;
+  if (message.includes("User denied") || message.includes("user denied")) return true;
+  if (message.includes("User cancelled") || message.includes("user cancelled")) return true;
+  if (message.includes("rejected the request")) return true;
+  if (message.includes("ACTION_REJECTED")) return true;
+  
+  return false;
+}
+
+/**
  * Parse common Web3 errors into user-friendly messages
  */
 function parseError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
 
   // User rejected transaction
-  if (message.includes("User rejected") || message.includes("user rejected")) {
+  if (isUserRejection(error)) {
     return "Transaction cancelled";
   }
 
@@ -108,13 +127,43 @@ export const toast = {
 
   /**
    * Show transaction error toast with parsed message
+   * Handles user rejection gracefully
    */
-  txError: (error: unknown) => {
+  txError: (error: unknown, toastId?: string | number) => {
+    // Always dismiss any pending toast first
+    if (toastId) {
+      sonnerToast.dismiss(toastId);
+    }
+    
+    // If user rejected, show a neutral message (not error style)
+    if (isUserRejection(error)) {
+      return sonnerToast.info("Transaction cancelled", {
+        description: "You rejected the transaction in your wallet",
+      });
+    }
+    
     const message = parseError(error);
     return sonnerToast.error("Transaction failed", {
       description: message,
     });
   },
+
+  /**
+   * Show transaction cancelled toast (for user rejections)
+   */
+  txCancelled: (toastId?: string | number) => {
+    if (toastId) {
+      sonnerToast.dismiss(toastId);
+    }
+    return sonnerToast.info("Transaction cancelled", {
+      description: "You rejected the transaction in your wallet",
+    });
+  },
+
+  /**
+   * Check if an error is a user rejection
+   */
+  isUserRejection,
 
   /**
    * Promise-based toast for async operations
