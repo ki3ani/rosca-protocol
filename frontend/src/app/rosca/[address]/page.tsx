@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAccount } from "wagmi";
 import { use } from "react";
 import { parseUnits, formatUnits } from "viem";
@@ -25,6 +25,8 @@ import {
 import { toast } from "@/lib/toast";
 import { Collapsible } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BidAssistant } from "@/components/ai";
+import { ROSCAContext, ROSCAState, RoundState } from "@/lib/ai/types";
 
 // State configuration
 const STATE_CONFIG = {
@@ -95,6 +97,37 @@ export default function ROSCADetailPage({ params }: { params: Promise<{ address:
   const { placeBid, isPending: isBidding, isSuccess: bidSuccess, hash: bidHash, error: bidError } = usePlaceBid(roscaAddress);
   const { approve, isPending: isApproving, isSuccess: approveSuccess, error: approveError } = useApproveMNEE();
   const { mint, isPending: isMinting, isSuccess: mintSuccess, hash: mintHash, error: mintError } = useMintMNEE();
+
+  // Build ROSCA context for AI
+  const stateLabels: Record<number, ROSCAState> = { 0: "Pending", 1: "Active", 2: "Completed", 3: "Cancelled" };
+  const roundStateLabels: Record<number, RoundState> = { 0: "Contributing", 1: "Bidding", 2: "Settling" };
+  
+  // Check member data for hasReceivedPayout
+  type MemberDataType = { addr: string; collateralDeposited: bigint; hasReceivedPayout: boolean; isActive: boolean };
+  const membersArrayForAI = members as readonly MemberDataType[] | undefined;
+  const userMemberDataForAI = membersArrayForAI?.find((m) => m.addr.toLowerCase() === userAddress?.toLowerCase());
+  
+  const roscaContextForAI: ROSCAContext | null = useMemo(() => {
+    if (!roscaInfoArray) return null;
+    return {
+      address: roscaAddress,
+      potSize: potAmount || potentialPot,
+      contributionAmount,
+      currentRound: currentRoundNum,
+      totalRounds,
+      memberCount,
+      maxMembers,
+      state: stateLabels[state] || "Pending",
+      roundState: roundStateLabels[roundState] || "Contributing",
+      hasUserReceivedPayout: userMemberDataForAI?.hasReceivedPayout || false,
+      hasUserContributed: hasContributed === true,
+      userCurrentBid: userBidAmount || BigInt(0),
+      roundDuration: 0, // Not exposed by getROSCAInfo
+      gracePeriod: 0,
+      biddingDeadline,
+    };
+  }, [roscaInfoArray, roscaAddress, potAmount, potentialPot, contributionAmount, currentRoundNum, totalRounds, memberCount, maxMembers, state, roundState, userMemberDataForAI, hasContributed, userBidAmount, biddingDeadline]);
+
 
   // Handle transaction success/error with toasts
   useEffect(() => {
@@ -363,6 +396,16 @@ export default function ROSCADetailPage({ params }: { params: Promise<{ address:
                   >
                     {isBidding ? "Placing Bid..." : userBidAmount && userBidAmount > 0n ? "Update Bid" : "Place Bid"}
                   </button>
+
+                  {/* AI Bid Assistant */}
+                  <div className="mt-4">
+                    <BidAssistant
+                      roscaContext={roscaContextForAI}
+                      onBidSelect={(bidPercent, bidAmountStr) => {
+                        setBidAmount(bidAmountStr);
+                      }}
+                    />
+                  </div>
                 </>
               ) : (
                 <>

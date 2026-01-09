@@ -8,6 +8,7 @@ import { contracts } from "@/lib/contracts";
 import { useReadContract, useAccount } from "wagmi";
 import { useArchive } from "@/hooks/useArchive";
 import { toast } from "@/lib/toast";
+import { ROSCADiscovery } from "@/components/ai";
 
 const stateConfig = {
   0: { label: "Open", color: "bg-emerald-500" },
@@ -275,6 +276,11 @@ export default function BrowsePage() {
             </button>
           </Link>
         </div>
+      </div>
+
+      {/* AI Discovery Section */}
+      <div className="mb-8">
+        <ROSCADiscovery />
       </div>
 
       {/* Loading state */}

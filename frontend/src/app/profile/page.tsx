@@ -11,6 +11,7 @@ import { useUserStats, useMNEEBalance, useMintMNEE } from "@/hooks/useContracts"
 import { useArchive } from "@/hooks/useArchive";
 import { toast } from "@/lib/toast";
 import { Skeleton, SkeletonCircleCard, SkeletonStats } from "@/components/ui/skeleton";
+import { RiskScoreCard } from "@/components/ai";
 
 // Tier configuration
 const TIERS = [
@@ -328,6 +329,11 @@ export default function ProfilePage() {
           <p className="text-2xl font-bold text-slate-900">{completedROSCAs}</p>
           <p className="text-xs text-slate-500 mt-1">Completed</p>
         </div>
+      </div>
+
+      {/* AI Risk Score Card */}
+      <div className="mb-6">
+        <RiskScoreCard autoFetch={true} />
       </div>
 
       {/* Circles Section */}
