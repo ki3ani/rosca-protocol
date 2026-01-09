@@ -6,6 +6,8 @@ import { formatMNEE } from "@/lib/utils";
 import { useAllROSCAs, useUserReputation, useIsMember } from "@/hooks/useContracts";
 import { contracts } from "@/lib/contracts";
 import { useReadContract, useAccount } from "wagmi";
+import { useArchive } from "@/hooks/useArchive";
+import { toast } from "@/lib/toast";
 
 const stateConfig = {
   0: { label: "Open", color: "bg-emerald-500" },
@@ -57,7 +59,15 @@ function ProgressRing({ current, total, size = 56 }: { current: number; total: n
 }
 
 // ROSCA Card Component
-function ROSCACard({ address }: { address: string }) {
+function ROSCACard({
+  address,
+  onArchive,
+  isArchived
+}: {
+  address: string;
+  onArchive: () => void;
+  isArchived: boolean;
+}) {
   const { address: userAddress } = useAccount();
 
   const { data: info, isLoading } = useReadContract({
@@ -145,20 +155,40 @@ function ROSCACard({ address }: { address: string }) {
         </div>
       </div>
 
-      {/* Action Button */}
-      <Link href={`/rosca/${address}`}>
-        <button
-          className={`w-full h-9 rounded font-medium text-sm transition-colors
-            ${canJoin
-              ? "bg-emerald-600 text-white hover:bg-emerald-700"
-              : isMember
-              ? "bg-blue-600 text-white hover:bg-blue-700"
-              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-        >
-          {isMember ? "View Circle" : canJoin ? "Join Circle" : "View Details"}
-        </button>
-      </Link>
+      {/* Action Buttons */}
+      <div className="flex items-center gap-2">
+        <Link href={`/rosca/${address}`} className="flex-1">
+          <button
+            className={`w-full h-9 rounded font-medium text-sm transition-colors
+              ${canJoin
+                ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                : isMember
+                ? "bg-blue-600 text-white hover:bg-blue-700"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+          >
+            {isMember ? "View Circle" : canJoin ? "Join Circle" : "View Details"}
+          </button>
+        </Link>
+        {/* Archive button for completed/cancelled circles */}
+        {(state === 2 || state === 3) && (
+          <button
+            onClick={onArchive}
+            className="h-9 px-3 rounded text-xs font-medium text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            title={isArchived ? "Unarchive" : "Archive"}
+          >
+            {isArchived ? (
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+              </svg>
+            ) : (
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4l3 3m0 0l3-3m-3 3V8" />
+              </svg>
+            )}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -166,11 +196,18 @@ function ROSCACard({ address }: { address: string }) {
 export default function BrowsePage() {
   const [mounted, setMounted] = useState(false);
   const [filter, setFilter] = useState<"all" | "pending" | "active">("all");
+  const [showArchived, setShowArchived] = useState(false);
   const { data: roscaAddresses, isLoading, error } = useAllROSCAs();
+  const { isArchived, toggleArchive } = useArchive();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Filter out archived addresses unless showArchived is true
+  const filteredAddresses = (roscaAddresses as string[] | undefined)?.filter(
+    (addr) => showArchived || !isArchived(addr)
+  ) || [];
 
   if (!mounted) {
     return (
@@ -221,6 +258,17 @@ export default function BrowsePage() {
             ))}
           </div>
 
+          {/* Show archived toggle */}
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(e) => setShowArchived(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+            />
+            <span className="text-sm text-slate-600">Show archived</span>
+          </label>
+
           <Link href="/create">
             <button className="h-8 px-4 rounded-md bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition-colors">
               Create Circle
@@ -265,16 +313,24 @@ export default function BrowsePage() {
       )}
 
       {/* ROSCA cards grid */}
-      {!isLoading && !error && roscaAddresses && (roscaAddresses as string[]).length > 0 && (
+      {!isLoading && !error && filteredAddresses.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {(roscaAddresses as string[]).map((address) => (
-            <ROSCACard key={address} address={address} />
+          {filteredAddresses.map((address) => (
+            <ROSCACard
+              key={address}
+              address={address}
+              onArchive={() => {
+                toggleArchive(address);
+                toast.success(isArchived(address) ? "Circle unarchived" : "Circle archived");
+              }}
+              isArchived={isArchived(address)}
+            />
           ))}
         </div>
       )}
 
       {/* Empty state */}
-      {!isLoading && !error && (!roscaAddresses || (roscaAddresses as string[]).length === 0) && (
+      {!isLoading && !error && filteredAddresses.length === 0 && (
         <div className="bg-white rounded-lg border border-dashed border-slate-300 p-12 text-center">
           <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
             <svg className="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
