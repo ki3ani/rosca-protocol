@@ -23,7 +23,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${roboto.variable} font-sans antialiased min-h-screen bg-md-background text-md-on-background`}>
+      <body
+        suppressHydrationWarning
+        className={`${roboto.variable} font-sans antialiased min-h-screen bg-md-background text-md-on-background`}
+      >
         <Providers>
           {/* Header */}
           <header className="sticky top-0 z-50 border-b border-md-outline-variant/50 bg-md-surface/80 backdrop-blur-md">
