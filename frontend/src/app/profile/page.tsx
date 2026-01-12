@@ -310,11 +310,11 @@ export default function ProfilePage() {
     if (!address) return;
     
     if (!isTokenConfigured) {
-      toast.error("Token faucet not available in this environment. Run local demo with: bash demo.sh");
+      toast.error("Token not configured. Please set NEXT_PUBLIC_MNEE_ADDRESS in environment.");
       return;
     }
 
-    const loadingId = toast.loading("Minting tokens...");
+    const loadingId = toast.loading("Minting demo tokens...");
     setMintLoadingId(loadingId);
     mint(address, 10000);
   };
