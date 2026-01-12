@@ -9,6 +9,7 @@
     "lint": "eslint",
     "seed:demo": "npx tsx scripts/seed-demo.ts",
     "prep:demo": "npx tsx scripts/prep-demo.ts",
+    "demo:stage": "npx tsx scripts/demo-stage.ts",
     "sim:wallets": "npx tsx scripts/simulator.ts wallets",
     "sim:fund": "npx tsx scripts/simulator.ts fund",
     "sim:seed": "npx tsx scripts/simulator.ts seed",
