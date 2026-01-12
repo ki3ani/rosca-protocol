@@ -88,13 +88,29 @@ const CONFIG = {
 
 // ============ Realistic Data ============
 
-const CIRCLE_TEMPLATES = [
+interface CircleTemplate {
+  category: string;
+  names: string[];
+  descriptions: string[];
+  tags: string[];
+  contributions: string[];
+  memberRange: [number, number];
+  roundDays: number[];
+}
+
+const CIRCLE_TEMPLATES: CircleTemplate[] = [
   {
     category: "education",
     names: [
       "School Fees Circle", "Tuition Boost", "Semester Saver", "Education Fund",
       "College Prep Group", "Study Abroad Savings", "Book & Supplies Circle",
     ],
+    descriptions: [
+      "A rotating savings circle for term fees, uniforms, and books. Members contribute every round so one member can cover school costs without taking on high-interest debt.",
+      "Help your family afford education expenses through community savings. Each round, one member receives the pot to pay tuition or buy supplies.",
+      "Students and parents saving together for semester costs. Predictable contributions, transparent payouts, zero interest.",
+    ],
+    tags: ["education", "school-fees", "tuition", "students", "family"],
     contributions: ["50", "75", "100", "150", "200"],
     memberRange: [3, 5],
     roundDays: [1, 2],
@@ -105,6 +121,12 @@ const CIRCLE_TEMPLATES = [
       "Rent Relief Circle", "Housing Helper", "Monthly Rent Saver", "Apartment Fund",
       "Home Down Payment", "Landlord's Friend", "Roommate Savings",
     ],
+    descriptions: [
+      "A community rent support circle. Members contribute weekly and the payout rotates to help one member cover rent on time. Great for roommates and neighbors.",
+      "Save for housing expenses together. Whether it's rent, deposit, or home repairs, this circle helps you plan for housing costs.",
+      "Join neighbors saving for monthly rent. When it's your turn, you get the pot to pay your landlord without scrambling for cash.",
+    ],
+    tags: ["housing", "rent", "deposit", "apartment", "monthly"],
     contributions: ["100", "150", "200", "250", "300"],
     memberRange: [3, 4],
     roundDays: [1, 2],
@@ -115,6 +137,12 @@ const CIRCLE_TEMPLATES = [
       "Small Biz Boost", "Startup Saver", "Inventory Circle", "Business Capital",
       "Entrepreneur Fund", "Side Hustle Savings", "Vendor Collective",
     ],
+    descriptions: [
+      "For small business owners who need predictable inventory cashflow. Contribute each round and bid when you urgently need the payout for stock or supplier payments.",
+      "Entrepreneurs saving together for business capital. Use the pot for equipment, inventory, marketing, or any business expense.",
+      "A collective for vendors and small traders to pool savings and access lump sums for restocking or expansion.",
+    ],
+    tags: ["business", "inventory", "entrepreneur", "capital", "small-business"],
     contributions: ["200", "300", "500"],
     memberRange: [3, 5],
     roundDays: [1, 2],
@@ -125,6 +153,12 @@ const CIRCLE_TEMPLATES = [
       "Emergency Fund", "Rainy Day Circle", "Safety Net Group", "Crisis Savings",
       "Family Security", "Health Emergency Fund", "Unexpected Expenses",
     ],
+    descriptions: [
+      "Emergency medical buffer. Smaller contributions, faster rounds, designed for quick access when unexpected health bills hit.",
+      "A safety net for unexpected expenses. Low contributions make it accessible, and fast rounds mean you can get help quickly.",
+      "Family emergency savings circle. When life throws curveballs, this circle helps you handle unexpected costs without debt.",
+    ],
+    tags: ["emergency", "medical", "safety-net", "crisis", "health"],
     contributions: ["25", "50", "75", "100"],
     memberRange: [3, 5],
     roundDays: [1],
@@ -135,6 +169,12 @@ const CIRCLE_TEMPLATES = [
       "Wedding Savings", "Birthday Fund", "Holiday Gift Circle", "Vacation Saver",
       "Anniversary Celebration", "Party Planning", "Travel Together",
     ],
+    descriptions: [
+      "Save for life's celebrations! Whether it's a wedding, birthday party, or holiday gifts, this circle helps you plan without breaking the bank.",
+      "Planning a vacation or special trip? Join others saving for travel and take turns funding your adventures.",
+      "A fun way to save for parties and celebrations. Contribute a little each round, and when it's your turn, throw the event you've been dreaming of.",
+    ],
+    tags: ["events", "wedding", "vacation", "travel", "celebration"],
     contributions: ["50", "100", "150", "200"],
     memberRange: [3, 5],
     roundDays: [1, 2],
@@ -145,6 +185,12 @@ const CIRCLE_TEMPLATES = [
       "Neighborhood Fund", "Church Savings", "Community Project", "Village Circle",
       "Youth Group Saver", "Women's Collective", "Men's Support Circle",
     ],
+    descriptions: [
+      "A neighborhood savings circle where community members help each other achieve financial goals through collective saving.",
+      "A trusted circle for community members to save together. Great for churches, clubs, or neighborhood groups.",
+      "Youth and young adults saving together for personal goals. Low barriers to entry, high trust, and community support.",
+    ],
+    tags: ["community", "neighborhood", "church", "collective", "support"],
     contributions: ["20", "30", "50", "75"],
     memberRange: [4, 6],
     roundDays: [1, 2],
@@ -353,7 +399,10 @@ async function advanceTime(rpcUrl: string, seconds: number): Promise<void> {
 interface CircleMetadata {
   address: Address;
   name: string;
+  title: string;
+  description: string;
   category: string;
+  tags: string[];
   contribution: string;
   members: number;
   roundDays: number;
@@ -549,10 +598,17 @@ async function main() {
         creatorIdx,
       });
 
+      // Pick a description and build metadata
+      const description = pick(template.descriptions, rnd);
+      const title = name;
+
       circleMetadata.push({
         address: circleAddress,
         name,
+        title,
+        description,
         category: template.category,
+        tags: template.tags,
         contribution: `${contributionStr} MNEE`,
         members: maxMembers,
         roundDays,

@@ -27,6 +27,13 @@ import { Collapsible } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BidAssistant } from "@/components/ai";
 import { ROSCAContext, ROSCAState, RoundState } from "@/lib/ai/types";
+import { 
+  CircleMeta, 
+  loadSeedCircleMeta, 
+  getLocalCircleMeta, 
+  mergeCircleMeta,
+  getCategoryConfig,
+} from "@/lib/circleMeta";
 
 // State configuration
 const STATE_CONFIG = {
@@ -50,10 +57,20 @@ export default function ROSCADetailPage({ params }: { params: Promise<{ address:
   const [pendingAction, setPendingAction] = useState<"join" | "contribute" | null>(null);
   const [showMembers, setShowMembers] = useState(false);
   const [showBids, setShowBids] = useState(false);
+  
+  // Metadata state
+  const [circleMeta, setCircleMeta] = useState<CircleMeta | undefined>(undefined);
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    // Load metadata for this circle
+    Promise.all([loadSeedCircleMeta(), Promise.resolve(getLocalCircleMeta())]).then(
+      ([seed, local]) => {
+        const meta = mergeCircleMeta(roscaAddress, seed, local);
+        setCircleMeta(meta);
+      }
+    );
+  }, [roscaAddress]);
 
   // Contract reads
   const { data: roscaInfo, isLoading: infoLoading } = useROSCAInfo(roscaAddress);
@@ -125,8 +142,13 @@ export default function ROSCADetailPage({ params }: { params: Promise<{ address:
       roundDuration: 0, // Not exposed by getROSCAInfo
       gracePeriod: 0,
       biddingDeadline,
+      // Include metadata for AI context
+      name: circleMeta?.title,
+      description: circleMeta?.description,
+      category: circleMeta?.category,
+      tags: circleMeta?.tags,
     };
-  }, [roscaInfoArray, roscaAddress, potAmount, potentialPot, contributionAmount, currentRoundNum, totalRounds, memberCount, maxMembers, state, roundState, userMemberDataForAI, hasContributed, userBidAmount, biddingDeadline]);
+  }, [roscaInfoArray, roscaAddress, potAmount, potentialPot, contributionAmount, currentRoundNum, totalRounds, memberCount, maxMembers, state, roundState, userMemberDataForAI, hasContributed, userBidAmount, biddingDeadline, circleMeta]);
 
 
   // Handle transaction success/error with toasts
@@ -282,6 +304,28 @@ export default function ROSCADetailPage({ params }: { params: Promise<{ address:
 
   return (
     <div className="max-w-2xl mx-auto px-4">
+      {/* Circle Header with Metadata */}
+      {circleMeta?.title && (
+        <div className="mb-4">
+          <div className="flex items-center gap-2 mb-2">
+            {circleMeta.category && (
+              <span className={`inline-flex items-center h-6 px-2.5 rounded-full text-xs font-medium bg-${getCategoryConfig(circleMeta.category).color}-100 text-${getCategoryConfig(circleMeta.category).color}-700`}>
+                {getCategoryConfig(circleMeta.category).icon} {getCategoryConfig(circleMeta.category).label}
+              </span>
+            )}
+            {circleMeta.tags && circleMeta.tags.slice(0, 3).map((tag) => (
+              <span key={tag} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">
+                #{tag}
+              </span>
+            ))}
+          </div>
+          <h1 className="text-xl font-bold text-slate-900 mb-1">{circleMeta.title}</h1>
+          {circleMeta.description && (
+            <p className="text-sm text-slate-600">{circleMeta.description}</p>
+          )}
+        </div>
+      )}
+
       {/* Status Banner */}
       <div className={`rounded-xl p-5 mb-4 ${stateConfig.bgColor}`}>
         <div className="flex items-center justify-between mb-2">
