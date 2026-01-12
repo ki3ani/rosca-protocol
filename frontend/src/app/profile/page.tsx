@@ -314,7 +314,7 @@ export default function ProfilePage() {
       return;
     }
 
-    const loadingId = toast.loading("Minting demo tokens...");
+    const loadingId = toast.loading("Minting");
     setMintLoadingId(loadingId);
     mint(address, 10000);
   };
