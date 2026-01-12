@@ -10,6 +10,14 @@ import { useArchive } from "@/hooks/useArchive";
 import { toast } from "@/lib/toast";
 import { useROSCADiscovery } from "@/hooks/useROSCADiscovery";
 import { formatUnits } from "viem";
+import { 
+  CircleMeta, 
+  loadSeedCircleMeta, 
+  getLocalCircleMeta, 
+  mergeCircleMeta,
+  buildSearchText,
+  getCategoryConfig,
+} from "@/lib/circleMeta";
 
 // ============ Types ============
 type SavingsGoal = "school" | "rent" | "business" | "emergency" | "general";
@@ -159,13 +167,15 @@ function ROSCACard({
   matchScore,
   matchReason,
   onArchive,
-  isArchived
+  isArchived,
+  meta,
 }: {
   address: string;
   matchScore?: number;
   matchReason?: string;
   onArchive: () => void;
   isArchived: boolean;
+  meta?: CircleMeta;
 }) {
   const { address: userAddress } = useAccount();
 
@@ -224,11 +234,16 @@ function ROSCACard({
       )}
 
       {/* Header */}
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-2">
+      <div className="flex items-start justify-between mb-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className={`inline-flex items-center h-6 px-2.5 rounded-full text-xs font-medium text-white ${config.color}`}>
             {config.label}
           </span>
+          {meta?.category && (
+            <span className={`inline-flex items-center h-6 px-2.5 rounded-full text-xs font-medium bg-${getCategoryConfig(meta.category).color}-100 text-${getCategoryConfig(meta.category).color}-700`}>
+              {getCategoryConfig(meta.category).icon} {getCategoryConfig(meta.category).label}
+            </span>
+          )}
           {isMember && (
             <span className="inline-flex items-center h-6 px-2.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
               Member
@@ -238,9 +253,19 @@ function ROSCACard({
         <ProgressRing current={Number(memberCount)} total={Number(maxMembers)} />
       </div>
 
+      {/* Title */}
+      {meta?.title && (
+        <h3 className="font-semibold text-slate-900 mb-1 line-clamp-1">{meta.title}</h3>
+      )}
+
+      {/* Description */}
+      {meta?.description && (
+        <p className="text-xs text-slate-500 mb-2 line-clamp-2">{meta.description}</p>
+      )}
+
       {/* Contribution Amount */}
-      <div className="mb-3">
-        <p className="text-2xl font-bold text-slate-900">
+      <div className="mb-2">
+        <p className="text-xl font-bold text-slate-900">
           ${formatMNEE(contributionAmount)}
           <span className="text-sm font-normal text-slate-500 ml-1">/ round</span>
         </p>
@@ -249,13 +274,24 @@ function ROSCACard({
         </p>
       </div>
 
+      {/* Tags */}
+      {meta?.tags && meta.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1 mb-2">
+          {meta.tags.slice(0, 3).map((tag) => (
+            <span key={tag} className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600">
+              #{tag}
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Match Reason (if AI suggested) */}
-      {matchReason && (
+      {matchReason && !meta?.description && (
         <p className="text-xs text-slate-500 mb-3 line-clamp-2">{matchReason}</p>
       )}
 
       {/* Stats */}
-      <div className="flex items-center gap-3 py-2.5 border-t border-slate-100 mb-3 text-xs text-slate-500">
+      <div className="flex items-center gap-3 py-2 border-t border-slate-100 mb-2 text-xs text-slate-500">
         <span>
           Round <span className="font-medium text-slate-700">{Number(currentRound)}/{Number(totalRounds)}</span>
         </span>
@@ -503,6 +539,11 @@ export default function BrowsePage() {
   const [showArchived, setShowArchived] = useState(false);
   const [searchResults, setSearchResults] = useState<string[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  
+  // Metadata state
+  const [seedMeta, setSeedMeta] = useState<Record<string, CircleMeta>>({});
+  const [localMeta, setLocalMeta] = useState<Record<string, CircleMeta>>({});
   
   const [finderForm, setFinderForm] = useState<CircleFinderForm>({
     goal: null,
@@ -516,6 +557,18 @@ export default function BrowsePage() {
   const { isArchived, toggleArchive } = useArchive();
   const { address } = useAccount();
   const { searchMatches, loading: aiLoading, matches: aiResult } = useROSCADiscovery();
+
+  useEffect(() => {
+    setMounted(true);
+    // Load metadata
+    loadSeedCircleMeta().then(setSeedMeta);
+    setLocalMeta(getLocalCircleMeta());
+  }, []);
+
+  // Helper to get merged metadata for an address
+  const getMetaFor = (addr: string): CircleMeta | undefined => {
+    return mergeCircleMeta(addr, seedMeta, localMeta);
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -659,6 +712,7 @@ export default function BrowsePage() {
                     toast.success(isArchived(match.roscaAddress) ? "Circle unarchived" : "Circle archived");
                   }}
                   isArchived={isArchived(match.roscaAddress)}
+                  meta={getMetaFor(match.roscaAddress)}
                 />
               ))}
             </div>
@@ -769,6 +823,7 @@ export default function BrowsePage() {
                     toast.success(isArchived(address) ? "Circle unarchived" : "Circle archived");
                   }}
                   isArchived={isArchived(address)}
+                  meta={getMetaFor(address)}
                 />
               ))}
           </div>

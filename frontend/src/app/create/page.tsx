@@ -7,6 +7,7 @@ import { parseUnits, formatUnits } from "viem";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import Link from "next/link";
+import { setLocalCircleMeta } from "@/lib/circleMeta";
 
 // ============ Types ============
 type CirclePreset = "school" | "rent" | "business" | "custom";
@@ -33,6 +34,8 @@ const PRESETS = [
     members: "5",
     duration: "7",
     description: "Perfect for education savings. 5 members, weekly rounds.",
+    category: "education",
+    tags: ["education", "school-fees", "tuition", "students"],
   },
   { 
     id: "rent" as const, 
@@ -42,6 +45,8 @@ const PRESETS = [
     members: "4",
     duration: "7",
     description: "Monthly rent savings. 4 members, weekly rounds.",
+    category: "housing",
+    tags: ["housing", "rent", "apartment", "monthly"],
   },
   { 
     id: "business" as const, 
@@ -51,6 +56,8 @@ const PRESETS = [
     members: "6",
     duration: "14",
     description: "Business capital. 6 members, bi-weekly rounds.",
+    category: "business",
+    tags: ["business", "capital", "entrepreneur", "inventory"],
   },
   { 
     id: "custom" as const, 
@@ -60,6 +67,8 @@ const PRESETS = [
     members: "",
     duration: "",
     description: "Set your own parameters.",
+    category: "general",
+    tags: ["custom", "savings"],
   },
 ];
 
@@ -451,12 +460,23 @@ export default function CreatePage() {
         if (roscaCreatedLog && roscaCreatedLog.topics[1]) {
           const newAddress = `0x${roscaCreatedLog.topics[1].slice(-40)}`;
           setNewRoscaAddress(newAddress);
+          
+          // Save circle metadata to localStorage
+          const preset = PRESETS.find(p => p.id === selectedPreset);
+          setLocalCircleMeta(newAddress, {
+            title: preset?.label || "Custom Circle",
+            description: preset?.description || `Custom savings circle with ${members} members, $${contribution}/round.`,
+            category: preset?.category || "general",
+            tags: preset?.tags || ["savings"],
+            createdAt: new Date().toISOString(),
+          });
+          
           toast.txSuccess(createHash, "Circle created successfully!");
           setTxStep("success");
         }
       }
     }
-  }, [createSuccess, createReceipt, txStep, createHash, loadingToastId]);
+  }, [createSuccess, createReceipt, txStep, createHash, loadingToastId, selectedPreset, members, contribution]);
 
   // Handle create circle
   const handleCreate = () => {

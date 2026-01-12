@@ -31,6 +31,11 @@ export interface ROSCAContext {
   roundDuration: number;
   gracePeriod: number;
   biddingDeadline: number;
+  // UI metadata (optional, for AI context)
+  name?: string;
+  description?: string;
+  category?: string;
+  tags?: string[];
 }
 
 export type ROSCAState = "Pending" | "Active" | "Completed" | "Cancelled";
