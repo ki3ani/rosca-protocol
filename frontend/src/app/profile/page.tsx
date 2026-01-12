@@ -256,10 +256,11 @@ export default function ProfilePage() {
   const { address, isConnected } = useAccount();
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<"active" | "completed" | "archived">("active");
+  const [mintLoadingId, setMintLoadingId] = useState<string | number | null>(null);
 
   const { data: userStats, isLoading: statsLoading } = useUserStats(address);
   const { data: balance, refetch: refetchBalance } = useMNEEBalance(address);
-  const { mint, isPending: isMinting, isSuccess: mintSuccess, hash: mintHash, error: mintError } = useMintMNEE();
+  const { mint, isPending: isMinting, isSuccess: mintSuccess, hash: mintHash, error: mintError, isConfigured: isTokenConfigured } = useMintMNEE();
   const { archivedAddresses, toggleArchive, isArchived } = useArchive();
 
   const { data: memberROSCAs, isLoading: roscasLoading } = useReadContract({
@@ -282,26 +283,40 @@ export default function ProfilePage() {
     setMounted(true);
   }, []);
 
-  // Handle mint success
+  // Handle mint success - dismiss loading toast and show success
   useEffect(() => {
     if (mintSuccess && mintHash) {
+      if (mintLoadingId) {
+        toast.dismiss(mintLoadingId);
+        setMintLoadingId(null);
+      }
       toast.txSuccess(mintHash, "Tokens minted successfully!");
       refetchBalance();
     }
-  }, [mintSuccess, mintHash, refetchBalance]);
+  }, [mintSuccess, mintHash, refetchBalance, mintLoadingId]);
 
-  // Handle mint error
+  // Handle mint error - dismiss loading toast and show error
   useEffect(() => {
     if (mintError) {
+      if (mintLoadingId) {
+        toast.dismiss(mintLoadingId);
+        setMintLoadingId(null);
+      }
       toast.txError(mintError);
     }
-  }, [mintError]);
+  }, [mintError, mintLoadingId]);
 
   const handleMintTokens = () => {
-    if (address) {
-      const loadingId = toast.loading("Minting tokens...");
-      mint(address, 10000);
+    if (!address) return;
+    
+    if (!isTokenConfigured) {
+      toast.error("Token faucet not available in this environment. Run local demo with: bash demo.sh");
+      return;
     }
+
+    const loadingId = toast.loading("Minting tokens...");
+    setMintLoadingId(loadingId);
+    mint(address, 10000);
   };
 
   // Parse user stats

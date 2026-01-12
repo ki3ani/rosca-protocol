@@ -230,7 +230,14 @@ export function useMintMNEE() {
   const { writeContract, data: hash, isPending, error } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
+  // Check if token is configured (not zero address)
+  const isConfigured = addresses.MockMNEE !== '0x0000000000000000000000000000000000000000';
+
   const mint = (to: string, amount: number) => {
+    if (!isConfigured) {
+      console.warn('[useMintMNEE] Token not configured for this environment');
+      return;
+    }
     const amountInWei = parseUnits(amount.toString(), 6);
     writeContract({
       address: addresses.MockMNEE as `0x${string}`,
@@ -240,5 +247,5 @@ export function useMintMNEE() {
     });
   };
 
-  return { mint, hash, isPending, isConfirming, isSuccess, error };
+  return { mint, hash, isPending, isConfirming, isSuccess, error, isConfigured };
 }

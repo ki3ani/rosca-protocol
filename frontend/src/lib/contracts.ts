@@ -2193,27 +2193,43 @@ export const contracts = {
 
 // Contract addresses - reads from env vars
 // MNEE Mainnet: 0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF
-// NOTE: No fallback addresses - if env vars aren't set, the app shows empty state.
-// This prevents Vercel from accidentally showing seeded demo data.
+// NOTE: No fallback addresses in production - if env vars aren't set, the app shows empty state.
+// This prevents Vercel from accidentally showing seeded demo data or calling wrong contracts.
 
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000' as const;
 const isDemo = process.env.NEXT_PUBLIC_CHAIN_MODE === "demo";
 
-// Only used for local demo mode
+// Only used for local demo mode (Anvil mainnet fork)
 const DEMO_FALLBACK_ADDRESSES = {
-  MockMNEE: '0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF', // Real MNEE mainnet
-  ReputationRegistry: '0x0000000000000000000000000000000000000000',
-  ROSCAFactory: '0x0000000000000000000000000000000000000000',
+  // Real MNEE mainnet address - works on Anvil mainnet fork
+  MockMNEE: '0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF',
+  ReputationRegistry: ZERO_ADDRESS,
+  ROSCAFactory: ZERO_ADDRESS,
 };
 
 export const addresses = {
-  // MNEE always uses mainnet address (hackathon requirement)
-  MockMNEE: process.env.NEXT_PUBLIC_MNEE_ADDRESS || '0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF',
+  // Token:
+  // - demo mode (Anvil fork): use real MNEE mainnet address
+  // - non-demo (Vercel/Sepolia): MUST be explicitly configured via env var
+  //   Otherwise zero address disables faucet/minting
+  MockMNEE: isDemo
+    ? (process.env.NEXT_PUBLIC_MNEE_ADDRESS || DEMO_FALLBACK_ADDRESSES.MockMNEE)
+    : (process.env.NEXT_PUBLIC_MNEE_ADDRESS || ZERO_ADDRESS),
+
   // Factory/Reputation: only use env var, no fallback (so Vercel shows empty state)
-  ReputationRegistry: process.env.NEXT_PUBLIC_REPUTATION_ADDRESS || (isDemo ? DEMO_FALLBACK_ADDRESSES.ReputationRegistry : '0x0000000000000000000000000000000000000000'),
-  ROSCAFactory: process.env.NEXT_PUBLIC_FACTORY_ADDRESS || (isDemo ? DEMO_FALLBACK_ADDRESSES.ROSCAFactory : '0x0000000000000000000000000000000000000000'),
+  ReputationRegistry:
+    process.env.NEXT_PUBLIC_REPUTATION_ADDRESS ||
+    (isDemo ? DEMO_FALLBACK_ADDRESSES.ReputationRegistry : ZERO_ADDRESS),
+  ROSCAFactory:
+    process.env.NEXT_PUBLIC_FACTORY_ADDRESS ||
+    (isDemo ? DEMO_FALLBACK_ADDRESSES.ROSCAFactory : ZERO_ADDRESS),
 } as const;
 
-// Helper to check if contracts are configured
+// Helpers to check if contracts are configured
 export const isContractsConfigured = () => {
-  return addresses.ROSCAFactory !== '0x0000000000000000000000000000000000000000';
+  return addresses.ROSCAFactory !== ZERO_ADDRESS;
+};
+
+export const isTokenConfigured = () => {
+  return addresses.MockMNEE !== ZERO_ADDRESS;
 };

@@ -96,7 +96,7 @@ export default function ROSCADetailPage({ params }: { params: Promise<{ address:
   const { contribute, isPending: isContributing, isSuccess: contributeSuccess, hash: contributeHash, error: contributeError } = useContribute(roscaAddress);
   const { placeBid, isPending: isBidding, isSuccess: bidSuccess, hash: bidHash, error: bidError } = usePlaceBid(roscaAddress);
   const { approve, isPending: isApproving, isSuccess: approveSuccess, error: approveError } = useApproveMNEE();
-  const { mint, isPending: isMinting, isSuccess: mintSuccess, hash: mintHash, error: mintError } = useMintMNEE();
+  const { mint, isPending: isMinting, isSuccess: mintSuccess, hash: mintHash, error: mintError, isConfigured: isTokenConfigured } = useMintMNEE();
 
   // Build ROSCA context for AI
   const stateLabels: Record<number, ROSCAState> = { 0: "Pending", 1: "Active", 2: "Completed", 3: "Cancelled" };
@@ -252,10 +252,15 @@ export default function ROSCADetailPage({ params }: { params: Promise<{ address:
   };
 
   const handleMintTokens = () => {
-    if (userAddress) {
-      toast.loading("Minting tokens...");
-      mint(userAddress, 10000);
+    if (!userAddress) return;
+    
+    if (!isTokenConfigured) {
+      toast.error("Token faucet not available in this environment. Run local demo with: bash demo.sh");
+      return;
     }
+
+    toast.loading("Minting tokens...");
+    mint(userAddress, 10000);
   };
 
   // Progress
