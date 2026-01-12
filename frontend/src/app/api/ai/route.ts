@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { callBedrock } from "@/lib/ai/client";
+import { callBedrock, isAIDisabled, isBillingOrAccessDenied } from "@/lib/ai/bedrock";
 import {
   generateBidPrompt,
   generateDiscoveryPrompt,
@@ -124,22 +124,33 @@ export async function POST(request: NextRequest) {
     // Try to call Bedrock
     let result: unknown;
     try {
-      const aiResponse = await callBedrock(SYSTEM_PROMPT, prompt);
-      
-      // Parse JSON from response
-      const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        console.error("AI response did not contain valid JSON:", aiResponse);
-        throw new Error("Invalid AI response format");
+      // Check if AI is disabled via env var
+      if (isAIDisabled()) {
+        console.info("[ai] disabled via DISABLE_AI or AI_PROVIDER=fallback; using fallback");
+        result = fallbackResult;
+      } else {
+        const aiResponse = await callBedrock(SYSTEM_PROMPT, prompt);
+        
+        // Parse JSON from response
+        const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          console.error("AI response did not contain valid JSON:", aiResponse);
+          throw new Error("Invalid AI response format");
+        }
+        
+        result = JSON.parse(jsonMatch[0]);
+        
+        // Validate and clamp the result based on feature
+        result = validateAndClampResult(feature, result);
       }
       
-      result = JSON.parse(jsonMatch[0]);
-      
-      // Validate and clamp the result based on feature
-      result = validateAndClampResult(feature, result);
-      
     } catch (aiError) {
-      console.error("AI call failed, using fallback:", aiError);
+      // For billing/access-denied errors, log a short warning (not scary stack trace)
+      if (isBillingOrAccessDenied(aiError)) {
+        console.warn("[ai] unavailable (billing/model access); using fallback");
+      } else {
+        console.error("AI call failed, using fallback:", aiError);
+      }
       result = fallbackResult;
     }
 
