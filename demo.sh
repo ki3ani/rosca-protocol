@@ -25,13 +25,21 @@ ANVIL_HOST="${ANVIL_HOST:-127.0.0.1}"
 ANVIL_PORT="${ANVIL_PORT:-8545}"
 FORK_RPC_URL="http://${ANVIL_HOST}:${ANVIL_PORT}"
 
+# Demo-friendly Anvil settings (override via env vars if needed)
+ANVIL_ACCOUNTS="${ANVIL_ACCOUNTS:-20}"     # 20 funded accounts for multi-user demo
+ANVIL_BALANCE="${ANVIL_BALANCE:-10000}"    # ETH per account
+ANVIL_BLOCK_TIME="${ANVIL_BLOCK_TIME:-1}"  # 1 second blocks; speeds up time-dependent flows
+
 export FORK_RPC_URL
 
-echo "[demo] Starting Anvil mainnet fork on ${FORK_RPC_URL} ..."
+echo "[demo] Starting Anvil mainnet fork on ${FORK_RPC_URL} (${ANVIL_ACCOUNTS} accounts, ${ANVIL_BLOCK_TIME}s blocks)..."
 anvil \
   --fork-url "${MAINNET_RPC_URL}" \
   --chain-id 1 \
   --auto-impersonate \
+  --accounts "${ANVIL_ACCOUNTS}" \
+  --balance "${ANVIL_BALANCE}" \
+  --block-time "${ANVIL_BLOCK_TIME}" \
   --host "${ANVIL_HOST}" \
   --port "${ANVIL_PORT}" \
   >/tmp/rosca-anvil.log 2>&1 &
@@ -74,6 +82,9 @@ NODE
 if [[ "$?" -ne 0 ]]; then
   fail "Anvil did not start. Check logs: /tmp/rosca-anvil.log"
 fi
+
+echo "[demo] Anvil ready! Accounts + private keys saved to: /tmp/rosca-anvil.log"
+echo "[demo] Import private keys into MetaMask to simulate multiple users."
 
 echo "[demo] Installing root deps (if needed)..."
 cd "${ROOT_DIR}"
