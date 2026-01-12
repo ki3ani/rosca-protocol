@@ -17,6 +17,14 @@ require_cmd node
 require_cmd npm
 require_cmd anvil
 
+# Load local env (kept out of git via .gitignore)
+if [[ -f "${ROOT_DIR}/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "${ROOT_DIR}/.env"
+  set +a
+fi
+
 if [[ -z "${MAINNET_RPC_URL:-}" ]]; then
   fail "MAINNET_RPC_URL is not set. Example: export MAINNET_RPC_URL='https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY'"
 fi
@@ -100,15 +108,16 @@ echo "[demo] Installing frontend deps (if needed)..."
 cd "${ROOT_DIR}/frontend"
 [[ -d node_modules ]] || npm install
 
-echo "[demo] Seeding demo activity..."
-npm run seed:demo
-
+# IMPORTANT: copy env BEFORE seeding so seeder picks up MockMNEE address
 if [[ -f ".env.demo" ]]; then
   cp .env.demo .env.local
   echo "[demo] Copied frontend/.env.demo -> frontend/.env.local"
 else
   echo "[demo] frontend/.env.demo not found — using existing frontend/.env.local if present."
 fi
+
+echo "[demo] Seeding demo activity..."
+npm run seed:demo
 
 echo ""
 echo "[demo] Open: http://localhost:3000"

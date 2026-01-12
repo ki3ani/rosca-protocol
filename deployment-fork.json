@@ -1,12 +1,12 @@
 {
-  "network": "anvil-mainnet-fork",
+  "network": "anvil-fork",
   "chainId": 1,
   "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-  "timestamp": "2026-01-09T19:24:01.621Z",
-  "mneeNote": "Using real MNEE mainnet contract (hackathon requirement)",
+  "timestamp": "2026-01-12T16:13:02.820Z",
+  "mneeNote": "Using MockMNEE for local demo",
   "contracts": {
-    "MNEE": "0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF",
-    "ReputationRegistry": "0xbfc6E3A6637eebbf3c30d5d01fECAf3Bacb0616E",
-    "ROSCAFactory": "0x283CC7eF308fA2a8eF46c21052CaEe8C054c676C"
+    "MNEE": "0x656E6842754ad0a84A38a95B4a2278FAF661DbED",
+    "ReputationRegistry": "0x967e43B864Af2C5dc4Fb7da863E5bAd827Fb45B2",
+    "ROSCAFactory": "0x17Da9ebEcdEC74607c4dDD582c6db91A2b56b1d5"
   }
 }

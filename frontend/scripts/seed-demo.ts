@@ -1,15 +1,28 @@
 #!/usr/bin/env npx ts-node
+// @ts-nocheck
 /**
- * ROSCA Demo Seeder - Generates realistic circle activity for hackathon demo
+ * ROSCA Demo Seeder - Full Lifecycle Simulation for Hackathon Demo
  * 
  * Creates circles with human-like names, realistic amounts, and proper lifecycle events.
  * Designed for Anvil fork of Ethereum mainnet.
+ * 
+ * FEATURES:
+ * - Funding bots with MNEE (via storage manipulation)
+ * - Bots joining circles
+ * - Starting circles when full
+ * - Contributions, bids, payouts simulation
+ * - Time-warping to progress through rounds
  * 
  * Usage:
  *   npm run seed:demo
  */
 
-import "dotenv/config";
+import dotenv from "dotenv";
+import path from "path";
+
+// Load .env.local explicitly
+dotenv.config({ path: path.resolve(__dirname, "../.env.local") });
+
 import {
   createPublicClient,
   createWalletClient,
@@ -19,6 +32,10 @@ import {
   type Address,
   type Hex,
   decodeEventLog,
+  keccak256,
+  encodePacked,
+  toHex,
+  pad,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { mainnet } from "viem/chains";
@@ -27,20 +44,46 @@ import * as path from "path";
 
 // ============ Configuration ============
 
+// Load deployment addresses from deployment-fork.json (preferred) or env
+function loadDeploymentAddresses(): { factory: Address; mnee: Address } {
+  const deploymentPath = path.resolve(__dirname, "../../deployment-fork.json");
+  if (fs.existsSync(deploymentPath)) {
+    const deployment = JSON.parse(fs.readFileSync(deploymentPath, "utf-8"));
+    return {
+      factory: deployment.contracts.ROSCAFactory as Address,
+      mnee: deployment.contracts.MNEE as Address,
+    };
+  }
+  // Fallback to env vars
+  return {
+    factory: process.env.NEXT_PUBLIC_FACTORY_ADDRESS as Address,
+    mnee: (process.env.NEXT_PUBLIC_MNEE_ADDRESS || "0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF") as Address,
+  };
+}
+
+const deployedAddresses = loadDeploymentAddresses();
+
 const CONFIG = {
   RPC_URL: process.env.FORK_RPC_URL || "http://127.0.0.1:8545",
   
-  // Contract addresses (loaded from deployment-fork.json or env)
-  FACTORY_ADDRESS: process.env.NEXT_PUBLIC_FACTORY_ADDRESS as Address,
-  MNEE_ADDRESS: (process.env.NEXT_PUBLIC_MNEE_ADDRESS || "0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF") as Address,
+  // Contract addresses (loaded from deployment-fork.json first, then env)
+  FACTORY_ADDRESS: deployedAddresses.factory,
+  MNEE_ADDRESS: deployedAddresses.mnee,
   
-  // Seeding parameters
-  NUM_CIRCLES: Number(process.env.SEED_CIRCLES || 50),
-  NUM_USERS: Number(process.env.SEED_USERS || 20),
+  // Seeding parameters (reduced for faster full simulation)
+  NUM_CIRCLES: Number(process.env.SEED_CIRCLES || 8),
+  NUM_USERS: Number(process.env.SEED_USERS || 10),
   SEED: Number(process.env.SEED || 2026),
   
+  // Simulation flags
+  SIMULATE_JOINS: true,
+  SIMULATE_START: true,
+  SIMULATE_CONTRIBUTIONS: true,
+  SIMULATE_BIDS: true,
+  SIMULATE_PAYOUTS: true,
+  
   // Delays between operations (ms) - set to 0 for max speed
-  TX_DELAY: Number(process.env.TX_DELAY || 100),
+  TX_DELAY: Number(process.env.TX_DELAY || 50),
 };
 
 // ============ Realistic Data ============
@@ -53,8 +96,8 @@ const CIRCLE_TEMPLATES = [
       "College Prep Group", "Study Abroad Savings", "Book & Supplies Circle",
     ],
     contributions: ["50", "75", "100", "150", "200"],
-    memberRange: [4, 6],
-    roundDays: [7, 14],
+    memberRange: [3, 5],
+    roundDays: [1, 2],
   },
   {
     category: "housing",
@@ -63,8 +106,8 @@ const CIRCLE_TEMPLATES = [
       "Home Down Payment", "Landlord's Friend", "Roommate Savings",
     ],
     contributions: ["100", "150", "200", "250", "300"],
-    memberRange: [3, 5],
-    roundDays: [7, 14, 30],
+    memberRange: [3, 4],
+    roundDays: [1, 2],
   },
   {
     category: "business",
@@ -72,9 +115,9 @@ const CIRCLE_TEMPLATES = [
       "Small Biz Boost", "Startup Saver", "Inventory Circle", "Business Capital",
       "Entrepreneur Fund", "Side Hustle Savings", "Vendor Collective",
     ],
-    contributions: ["200", "300", "500", "750", "1000"],
-    memberRange: [4, 8],
-    roundDays: [14, 30],
+    contributions: ["200", "300", "500"],
+    memberRange: [3, 5],
+    roundDays: [1, 2],
   },
   {
     category: "emergency",
@@ -83,8 +126,8 @@ const CIRCLE_TEMPLATES = [
       "Family Security", "Health Emergency Fund", "Unexpected Expenses",
     ],
     contributions: ["25", "50", "75", "100"],
-    memberRange: [5, 10],
-    roundDays: [7],
+    memberRange: [3, 5],
+    roundDays: [1],
   },
   {
     category: "events",
@@ -93,8 +136,8 @@ const CIRCLE_TEMPLATES = [
       "Anniversary Celebration", "Party Planning", "Travel Together",
     ],
     contributions: ["50", "100", "150", "200"],
-    memberRange: [4, 8],
-    roundDays: [7, 14],
+    memberRange: [3, 5],
+    roundDays: [1, 2],
   },
   {
     category: "community",
@@ -103,19 +146,18 @@ const CIRCLE_TEMPLATES = [
       "Youth Group Saver", "Women's Collective", "Men's Support Circle",
     ],
     contributions: ["20", "30", "50", "75"],
-    memberRange: [6, 12],
-    roundDays: [7, 14],
+    memberRange: [4, 6],
+    roundDays: [1, 2],
   },
 ];
 
 const USER_NAMES = [
   "Alice", "Bob", "Charlie", "Diana", "Eve", "Frank", "Grace", "Henry",
   "Ivy", "Jack", "Kate", "Leo", "Mia", "Noah", "Olivia", "Paul",
-  "Quinn", "Rose", "Sam", "Tina", "Uma", "Victor", "Wendy", "Xavier",
-  "Yara", "Zack", "Amara", "Brian", "Chloe", "David", "Emma", "Felix",
+  "Quinn", "Rose", "Sam", "Tina",
 ];
 
-// ============ ABIs (minimal for seeding) ============
+// ============ ABIs ============
 
 const FACTORY_ABI = [
   {
@@ -156,6 +198,16 @@ const ROSCA_ABI = [
   { inputs: [], name: "contribute", outputs: [], stateMutability: "nonpayable", type: "function" },
   { inputs: [], name: "startROSCA", outputs: [], stateMutability: "nonpayable", type: "function" },
   { inputs: [{ name: "bidAmount", type: "uint256" }], name: "placeBid", outputs: [], stateMutability: "nonpayable", type: "function" },
+  { inputs: [], name: "settleRound", outputs: [], stateMutability: "nonpayable", type: "function" },
+  { inputs: [], name: "advanceToBidding", outputs: [], stateMutability: "nonpayable", type: "function" },
+  { inputs: [], name: "endGracePeriod", outputs: [], stateMutability: "nonpayable", type: "function" },
+  { inputs: [{ name: "user", type: "address" }], name: "isMember", outputs: [{ name: "", type: "bool" }], stateMutability: "view", type: "function" },
+  { inputs: [], name: "creator", outputs: [{ name: "", type: "address" }], stateMutability: "view", type: "function" },
+  { inputs: [], name: "contributionAmount", outputs: [{ name: "", type: "uint256" }], stateMutability: "view", type: "function" },
+  { inputs: [], name: "currentRound", outputs: [{ name: "", type: "uint256" }], stateMutability: "view", type: "function" },
+  { inputs: [], name: "state", outputs: [{ name: "", type: "uint8" }], stateMutability: "view", type: "function" },
+  { inputs: [], name: "memberCount", outputs: [{ name: "", type: "uint256" }], stateMutability: "view", type: "function" },
+  { inputs: [], name: "maxMembers", outputs: [{ name: "", type: "uint256" }], stateMutability: "view", type: "function" },
   {
     inputs: [],
     name: "getROSCAInfo",
@@ -193,7 +245,25 @@ const ROSCA_ABI = [
     stateMutability: "view",
     type: "function",
   },
-  { inputs: [{ name: "user", type: "address" }], name: "isMember", outputs: [{ name: "", type: "bool" }], stateMutability: "view", type: "function" },
+  {
+    inputs: [],
+    name: "getAllMembers",
+    outputs: [
+      {
+        components: [
+          { name: "addr", type: "address" },
+          { name: "collateralDeposited", type: "uint256" },
+          { name: "hasReceivedPayout", type: "bool" },
+          { name: "isActive", type: "bool" },
+        ],
+        name: "",
+        type: "tuple[]",
+      },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  { inputs: [{ name: "", type: "uint256" }, { name: "", type: "address" }], name: "hasContributed", outputs: [{ name: "", type: "bool" }], stateMutability: "view", type: "function" },
 ] as const;
 
 const ERC20_ABI = [
@@ -222,6 +292,62 @@ function pickRange(min: number, max: number, rnd: () => number): number {
   return Math.floor(min + rnd() * (max - min + 1));
 }
 
+// ============ Anvil Helpers ============
+
+async function setERC20Balance(
+  rpcUrl: string,
+  tokenAddress: Address,
+  account: Address,
+  amount: bigint,
+  balanceSlot: number = 0
+): Promise<void> {
+  // Calculate storage slot for balances[account]
+  // For mapping(address => uint256), slot = keccak256(abi.encode(account, mappingSlot))
+  const slot = keccak256(
+    encodePacked(
+      ["address", "uint256"],
+      [account, BigInt(balanceSlot)]
+    )
+  );
+  
+  const value = pad(toHex(amount), { size: 32 });
+  
+  await fetch(rpcUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "anvil_setStorageAt",
+      params: [tokenAddress, slot, value],
+    }),
+  });
+}
+
+async function advanceTime(rpcUrl: string, seconds: number): Promise<void> {
+  await fetch(rpcUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "evm_increaseTime",
+      params: [seconds],
+    }),
+  });
+  
+  await fetch(rpcUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "evm_mine",
+      params: [],
+    }),
+  });
+}
+
 // ============ Main Seeder ============
 
 interface CircleMetadata {
@@ -233,12 +359,21 @@ interface CircleMetadata {
   roundDays: number;
   creator: string;
   createdAt: string;
+  stage?: string;
+}
+
+interface CreatedCircle {
+  address: Address;
+  name: string;
+  contribution: bigint;
+  maxMembers: number;
+  creatorIdx: number;
 }
 
 async function main() {
-  console.log("========================================");
-  console.log("ROSCA Demo Seeder");
-  console.log("========================================\n");
+  console.log("╔════════════════════════════════════════════╗");
+  console.log("║   ROSCA Demo Seeder (Full Simulation)      ║");
+  console.log("╚════════════════════════════════════════════╝\n");
 
   // Load deployment addresses if not in env
   if (!CONFIG.FACTORY_ADDRESS) {
@@ -246,18 +381,18 @@ async function main() {
     if (fs.existsSync(deploymentPath)) {
       const deployment = JSON.parse(fs.readFileSync(deploymentPath, "utf8"));
       CONFIG.FACTORY_ADDRESS = deployment.contracts.ROSCAFactory as Address;
-      console.log("Loaded factory address from deployment-fork.json");
+      console.log("✓ Loaded factory address from deployment-fork.json");
     } else {
-      console.error("No factory address! Run deploy-fork.js first or set NEXT_PUBLIC_FACTORY_ADDRESS");
+      console.error("✗ No factory address! Run deploy-fork.js first or set NEXT_PUBLIC_FACTORY_ADDRESS");
       process.exit(1);
     }
   }
 
-  console.log("Config:");
+  console.log("\nConfig:");
   console.log("  RPC:", CONFIG.RPC_URL);
   console.log("  Factory:", CONFIG.FACTORY_ADDRESS);
   console.log("  MNEE:", CONFIG.MNEE_ADDRESS);
-  console.log("  Circles to create:", CONFIG.NUM_CIRCLES);
+  console.log("  Circles:", CONFIG.NUM_CIRCLES);
   console.log("  Users:", CONFIG.NUM_USERS);
   console.log("  Seed:", CONFIG.SEED);
   console.log();
@@ -278,8 +413,7 @@ async function main() {
     transport: http(CONFIG.RPC_URL),
   });
 
-  // Get Anvil's default accounts (pre-funded with 10000 ETH each)
-  // These are deterministic from Anvil's default mnemonic
+  // Anvil's default accounts (pre-funded with 10000 ETH each)
   const ANVIL_PRIVATE_KEYS: Hex[] = [
     "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
     "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
@@ -293,7 +427,6 @@ async function main() {
     "0x2a871d0798f97d79848a013d4936a73bf4cc922c825d33c1cf7073dff6d409c6",
   ];
 
-  // Use more accounts for variety
   const accounts = ANVIL_PRIVATE_KEYS.slice(0, Math.min(CONFIG.NUM_USERS, ANVIL_PRIVATE_KEYS.length))
     .map(pk => privateKeyToAccount(pk));
 
@@ -305,21 +438,48 @@ async function main() {
     })
   );
 
-  console.log(`Using ${wallets.length} accounts\n`);
+  console.log(`Using ${wallets.length} bot accounts\n`);
 
   // Check MNEE decimals
-  const decimals = await publicClient.readContract({
-    address: CONFIG.MNEE_ADDRESS,
-    abi: ERC20_ABI,
-    functionName: "decimals",
-  });
+  let decimals: number;
+  try {
+    decimals = await publicClient.readContract({
+      address: CONFIG.MNEE_ADDRESS,
+      abi: ERC20_ABI,
+      functionName: "decimals",
+    }) as number;
+  } catch {
+    decimals = 18;
+  }
   console.log(`MNEE decimals: ${decimals}\n`);
 
-  // Metadata for UI display
-  const circleMetadata: CircleMetadata[] = [];
-  const stats = { created: 0, joined: 0, failed: 0 };
+  // Accounts should already have MNEE from deploy-fork.js
+  // Verify balances
+  console.log("▶ Step 1: Verifying MNEE balances...\n");
+  
+  for (let i = 0; i < accounts.length; i++) {
+    const addr = accounts[i].address;
+    const balance = await publicClient.readContract({
+      address: CONFIG.MNEE_ADDRESS,
+      abi: ERC20_ABI,
+      functionName: "balanceOf",
+      args: [addr],
+    }) as bigint;
+    
+    if (balance > 0n) {
+      console.log(`  ✓ ${USER_NAMES[i] || `User${i}`}: ${formatUnits(balance, decimals)} MNEE`);
+    } else {
+      console.log(`  ✗ ${USER_NAMES[i] || `User${i}`}: No MNEE balance - run deploy-fork.js first`);
+    }
+  }
+  console.log();
 
-  console.log("Creating circles...\n");
+  // ============ STEP 2: Create circles ============
+  console.log("▶ Step 2: Creating circles...\n");
+
+  const circleMetadata: CircleMetadata[] = [];
+  const createdCircles: CreatedCircle[] = [];
+  const stats = { created: 0, joined: 0, contributions: 0, bids: 0, payouts: 0, failed: 0 };
 
   for (let i = 0; i < CONFIG.NUM_CIRCLES; i++) {
     const template = pick(CIRCLE_TEMPLATES, rnd);
@@ -327,17 +487,18 @@ async function main() {
     const contributionStr = pick(template.contributions, rnd);
     const maxMembers = pickRange(template.memberRange[0], template.memberRange[1], rnd);
     const roundDays = pick(template.roundDays, rnd);
-    const creatorIdx = Math.floor(rnd() * wallets.length);
+    const creatorIdx = i % wallets.length;
     const creator = wallets[creatorIdx];
-    const creatorName = USER_NAMES[creatorIdx % USER_NAMES.length];
+    const creatorName = USER_NAMES[creatorIdx] || `User${creatorIdx}`;
 
     const contribution = parseUnits(contributionStr, decimals);
-    const roundDuration = BigInt(roundDays * 24 * 60 * 60);
-    const gracePeriod = BigInt(2 * 24 * 60 * 60); // 2 days
+    // Use hours for demo (faster than days) for time-warping
+    const roundDuration = BigInt(roundDays * 60 * 60); // hours instead of days
+    const gracePeriod = BigInt(30 * 60); // 30 minutes grace
 
     try {
-      // Approve MNEE spending (large amount for collateral + contributions)
-      const approveAmount = parseUnits("100000", decimals);
+      // Approve MNEE spending
+      const approveAmount = parseUnits("100000000", decimals);
       
       const approveHash = await creator.writeContract({
         address: CONFIG.MNEE_ADDRESS,
@@ -357,7 +518,7 @@ async function main() {
       
       const receipt = await publicClient.waitForTransactionReceipt({ hash: createHash });
 
-      // Decode the ROSCACreated event to get the circle address
+      // Extract circle address from event
       let circleAddress: Address | null = null;
       for (const log of receipt.logs) {
         try {
@@ -370,20 +531,25 @@ async function main() {
             circleAddress = (decoded.args as any).roscaAddress;
             break;
           }
-        } catch {
-          // Not this event, continue
-        }
+        } catch {}
       }
 
       if (!circleAddress) {
-        console.log(`  [${i + 1}] Failed to extract circle address`);
         stats.failed++;
         continue;
       }
 
       stats.created++;
+      
+      createdCircles.push({
+        address: circleAddress,
+        name,
+        contribution,
+        maxMembers,
+        creatorIdx,
+      });
 
-      const meta: CircleMetadata = {
+      circleMetadata.push({
         address: circleAddress,
         name,
         category: template.category,
@@ -392,63 +558,235 @@ async function main() {
         roundDays,
         creator: creatorName,
         createdAt: new Date().toISOString(),
-      };
-      circleMetadata.push(meta);
+        stage: "created",
+      });
 
-      console.log(`  [${i + 1}/${CONFIG.NUM_CIRCLES}] Created "${name}" - $${contributionStr}/round, ${maxMembers} members, ${roundDays}d rounds`);
-
-      // Have some other users join (not all circles, not all slots)
-      const joinerCount = Math.floor(rnd() * (maxMembers - 1)); // 0 to maxMembers-1 additional joiners
-      
-      for (let j = 0; j < joinerCount && j < wallets.length - 1; j++) {
-        const joinerIdx = (creatorIdx + j + 1) % wallets.length;
-        const joiner = wallets[joinerIdx];
-
-        try {
-          // Check if already a member
-          const isMember = await publicClient.readContract({
-            address: circleAddress,
-            abi: ROSCA_ABI,
-            functionName: "isMember",
-            args: [joiner.account.address],
-          });
-
-          if (isMember) continue;
-
-          // Approve spending
-          const joinerApproveHash = await joiner.writeContract({
-            address: CONFIG.MNEE_ADDRESS,
-            abi: ERC20_ABI,
-            functionName: "approve",
-            args: [circleAddress, approveAmount],
-          });
-          await publicClient.waitForTransactionReceipt({ hash: joinerApproveHash });
-
-          // Join
-          const joinHash = await joiner.writeContract({
-            address: circleAddress,
-            abi: ROSCA_ABI,
-            functionName: "join",
-          });
-          await publicClient.waitForTransactionReceipt({ hash: joinHash });
-
-          stats.joined++;
-        } catch (e) {
-          // Join failed (maybe full, or other constraint) - continue
-        }
-      }
+      console.log(`  [${i + 1}/${CONFIG.NUM_CIRCLES}] "${name}" - ${contributionStr} MNEE x ${maxMembers} members`);
 
       if (CONFIG.TX_DELAY > 0) {
         await new Promise(r => setTimeout(r, CONFIG.TX_DELAY));
       }
-
     } catch (e) {
       console.log(`  [${i + 1}] Failed: ${(e as Error).message?.slice(0, 60)}`);
       stats.failed++;
     }
   }
+  console.log();
 
-  // Write metadata file for frontend
+  // ============ STEP 3: Have bots join circles ============
+  if (CONFIG.SIMULATE_JOINS && createdCircles.length > 0) {
+    console.log("▶ Step 3: Bots joining circles...\n");
+    
+    for (const circle of createdCircles) {
+      const numJoiners = Math.min(circle.maxMembers - 1, wallets.length - 1);
+      
+      for (let j = 0; j < numJoiners; j++) {
+        const joinerIdx = (circle.creatorIdx + j + 1) % wallets.length;
+        const joiner = wallets[joinerIdx];
+        
+        try {
+          // Check if already member
+          const isMember = await publicClient.readContract({
+            address: circle.address,
+            abi: ROSCA_ABI,
+            functionName: "isMember",
+            args: [joiner.account.address],
+          });
+          if (isMember) continue;
+
+          // Approve circle for collateral + contributions
+          const approveHash = await joiner.writeContract({
+            address: CONFIG.MNEE_ADDRESS,
+            abi: ERC20_ABI,
+            functionName: "approve",
+            args: [circle.address, parseUnits("100000000", decimals)],
+          });
+          await publicClient.waitForTransactionReceipt({ hash: approveHash });
+
+          // Join
+          const joinHash = await joiner.writeContract({
+            address: circle.address,
+            abi: ROSCA_ABI,
+            functionName: "join",
+          });
+          await publicClient.waitForTransactionReceipt({ hash: joinHash });
+          
+          stats.joined++;
+          console.log(`  ${USER_NAMES[joinerIdx] || `User${joinerIdx}`} joined "${circle.name}"`);
+        } catch (error: any) {
+          console.error(`  ✗ Failed to join: ${error.shortMessage || error.message}`);
+        }
+      }
+    }
+    console.log();
+  }
+
+  // ============ STEP 4: Start circles and make contributions ============
+  if (CONFIG.SIMULATE_START && createdCircles.length > 0) {
+    console.log("▶ Step 4: Starting circles & making contributions...\n");
+    
+    for (const circle of createdCircles) {
+      try {
+        // Check state and member count
+        const info = await publicClient.readContract({
+          address: circle.address,
+          abi: ROSCA_ABI,
+          functionName: "getROSCAInfo",
+        }) as readonly [number, bigint, bigint, bigint, bigint, bigint, bigint];
+        
+        const roscaState = info[0];
+        const memberCount = Number(info[3]);
+        
+        // Start if PENDING (state 0) and has enough members
+        if (roscaState === 0 && memberCount >= 3) {
+          const creator = wallets[circle.creatorIdx];
+          const startHash = await creator.writeContract({
+            address: circle.address,
+            abi: ROSCA_ABI,
+            functionName: "startROSCA",
+          });
+          await publicClient.waitForTransactionReceipt({ hash: startHash });
+          console.log(`  ▶ Started "${circle.name}" with ${memberCount} members`);
+          
+          // Update metadata
+          const meta = circleMetadata.find(m => m.address === circle.address);
+          if (meta) meta.stage = "active";
+        }
+
+        // Get members and contribute
+        if (CONFIG.SIMULATE_CONTRIBUTIONS) {
+          const members = await publicClient.readContract({
+            address: circle.address,
+            abi: ROSCA_ABI,
+            functionName: "getAllMembers",
+          }) as readonly { addr: Address; isActive: boolean }[];
+          
+          for (const member of members) {
+            if (!member.isActive) continue;
+            
+            const botIdx = accounts.findIndex(a => a.address.toLowerCase() === member.addr.toLowerCase());
+            if (botIdx < 0) continue;
+            
+            try {
+              const contributeHash = await wallets[botIdx].writeContract({
+                address: circle.address,
+                abi: ROSCA_ABI,
+                functionName: "contribute",
+              });
+              await publicClient.waitForTransactionReceipt({ hash: contributeHash });
+              stats.contributions++;
+            } catch {}
+          }
+          
+          console.log(`  ✓ Contributions made for "${circle.name}"`);
+        }
+      } catch {}
+    }
+    console.log();
+  }
+
+  // ============ STEP 5: Advance time and run bidding ============
+  if (CONFIG.SIMULATE_BIDS && createdCircles.length > 0) {
+    console.log("▶ Step 5: Advancing time & placing bids...\n");
+    
+    // Advance time by 2 hours to pass contribution deadline
+    await advanceTime(CONFIG.RPC_URL, 2 * 60 * 60);
+    console.log("  ⏩ Time advanced 2 hours");
+    
+    for (const circle of createdCircles) {
+      try {
+        const anyWallet = wallets[0];
+        
+        // Try to advance to bidding
+        try {
+          const advanceHash = await anyWallet.writeContract({
+            address: circle.address,
+            abi: ROSCA_ABI,
+            functionName: "advanceToBidding",
+          });
+          await publicClient.waitForTransactionReceipt({ hash: advanceHash });
+        } catch {}
+
+        // End grace period if needed
+        try {
+          const graceHash = await anyWallet.writeContract({
+            address: circle.address,
+            abi: ROSCA_ABI,
+            functionName: "endGracePeriod",
+          });
+          await publicClient.waitForTransactionReceipt({ hash: graceHash });
+        } catch {}
+
+        // Get members and place bids
+        const members = await publicClient.readContract({
+          address: circle.address,
+          abi: ROSCA_ABI,
+          functionName: "getAllMembers",
+        }) as readonly { addr: Address; hasReceivedPayout: boolean; isActive: boolean }[];
+        
+        const eligibleMembers = members.filter(m => m.isActive && !m.hasReceivedPayout);
+        const memberCount = members.filter(m => m.isActive).length;
+        const potAmount = circle.contribution * BigInt(memberCount);
+        
+        for (let i = 0; i < eligibleMembers.length && i < 3; i++) {
+          const member = eligibleMembers[i];
+          const botIdx = accounts.findIndex(a => a.address.toLowerCase() === member.addr.toLowerCase());
+          if (botIdx < 0) continue;
+          
+          // Bid: full pot minus some discount (competitive bidding)
+          const discount = BigInt(i * 5) * parseUnits("1", decimals);
+          const bidAmount = potAmount > discount ? potAmount - discount : potAmount;
+          
+          try {
+            const bidHash = await wallets[botIdx].writeContract({
+              address: circle.address,
+              abi: ROSCA_ABI,
+              functionName: "placeBid",
+              args: [bidAmount],
+            });
+            await publicClient.waitForTransactionReceipt({ hash: bidHash });
+            stats.bids++;
+            console.log(`  ${USER_NAMES[botIdx] || `User${botIdx}`} bid ${formatUnits(bidAmount, decimals)} MNEE on "${circle.name}"`);
+          } catch {}
+        }
+        
+        // Update metadata
+        const meta = circleMetadata.find(m => m.address === circle.address);
+        if (meta) meta.stage = "bidding";
+      } catch {}
+    }
+    console.log();
+  }
+
+  // ============ STEP 6: Settle rounds (payouts) ============
+  if (CONFIG.SIMULATE_PAYOUTS && createdCircles.length > 0) {
+    console.log("▶ Step 6: Settling rounds & paying winners...\n");
+    
+    // Advance time to pass bidding deadline
+    await advanceTime(CONFIG.RPC_URL, 1 * 60 * 60);
+    console.log("  ⏩ Time advanced 1 hour");
+    
+    for (const circle of createdCircles) {
+      try {
+        const anyWallet = wallets[0];
+        const settleHash = await anyWallet.writeContract({
+          address: circle.address,
+          abi: ROSCA_ABI,
+          functionName: "settleRound",
+        });
+        await publicClient.waitForTransactionReceipt({ hash: settleHash });
+        stats.payouts++;
+        console.log(`  ✓ Round settled for "${circle.name}"`);
+        
+        // Update metadata
+        const meta = circleMetadata.find(m => m.address === circle.address);
+        if (meta) meta.stage = "payout";
+      } catch {}
+    }
+    console.log();
+  }
+
+  // ============ Write metadata ============
   const outDir = path.join(__dirname, "..", "public", "seed");
   fs.mkdirSync(outDir, { recursive: true });
   
@@ -458,15 +796,19 @@ async function main() {
   );
   fs.writeFileSync(metadataPath, JSON.stringify(metadataMap, null, 2));
 
-  console.log("\n========================================");
-  console.log("Seeding Complete!");
-  console.log("========================================");
+  // ============ Summary ============
+  console.log("╔════════════════════════════════════════════╗");
+  console.log("║   Seeding Complete!                        ║");
+  console.log("╚════════════════════════════════════════════╝");
   console.log(`\nStats:`);
   console.log(`  Circles created: ${stats.created}`);
   console.log(`  Total joins: ${stats.joined}`);
+  console.log(`  Contributions: ${stats.contributions}`);
+  console.log(`  Bids placed: ${stats.bids}`);
+  console.log(`  Rounds settled: ${stats.payouts}`);
   console.log(`  Failed: ${stats.failed}`);
-  console.log(`\nMetadata written to: frontend/public/seed/circles.json`);
-  console.log(`\nNext: cd frontend && npm run dev`);
+  console.log(`\nMetadata: frontend/public/seed/circles.json`);
+  console.log(`\nOpen http://localhost:3000 to view the demo`);
 }
 
 main().catch((e) => {

@@ -5,6 +5,8 @@
   "scripts": {
     "compile": "node scripts/compile.js",
     "demo": "bash demo.sh",
+    "demo:clean": "bash scripts/demo-clean.sh",
+    "demo:stage": "cd frontend && npx tsx scripts/demo-stage.ts",
     "test": "node test/test.js",
     "deploy": "node scripts/deploy.js"
   },
