@@ -12,22 +12,25 @@
 
 ## 🚀 Quick Start (For Judges)
 
-Run the full demo in 3 commands using an Anvil fork of Ethereum mainnet:
+### Live Demo (Vercel / Sepolia)
+
+- Live Demo URL: `https://frontend-ten-wine-6qk1zrdndu.vercel.app`
+
+This deployment runs on **Sepolia** and uses a **MockMNEE** ERC-20 for testing (there is no official MNEE deployment on testnets).
+
+### Local Demo (Recommended for judging)
+
+Run the full end-to-end demo (fork + deploy + seed + frontend) with one command:
 
 ```bash
-# 1. Start local fork (requires mainnet RPC - get free from Alchemy/Infura)
-anvil --fork-url $MAINNET_RPC_URL --chain-id 1 --auto-impersonate
-
-# 2. Deploy contracts to fork (in new terminal)
-node scripts/deploy-fork.js
-
-# 3. Seed demo data & run frontend
-cd frontend && npm install && npm run seed:demo && cp .env.demo .env.local && npm run dev
+bash demo.sh
 ```
 
-Open http://localhost:3000 🎉
+This uses an **Anvil fork of Ethereum mainnet** for realism, but deploys a **MockMNEE** locally and mints tokens to demo accounts for deterministic joins/contributions/bids.
 
-> **See [README_DEMO.md](README_DEMO.md) for detailed setup instructions, wallet configuration, and troubleshooting.**
+Open http://localhost:3000
+
+See [DEMO_VIDEO_GUIDE.md](DEMO_VIDEO_GUIDE.md) for the recording flow and narration.
 
 ---
 
@@ -91,7 +94,7 @@ Lower bids = earlier access to funds. Higher patience = bonus surplus payments!
 | Layer | Technology |
 |-------|------------|
 | **Smart Contracts** | Solidity 0.8.24, Hardhat |
-| **Token** | MNEE Stablecoin (ERC-20) on Ethereum |
+| **Token** | MNEE (mainnet) + MockMNEE (Sepolia + demos) |
 | **Frontend** | Next.js 16, TypeScript, Tailwind CSS v4 |
 | **Wallet** | wagmi v2, MetaMask |
 | **AI Features** | AWS Bedrock (Claude 3 Haiku) |
@@ -107,7 +110,10 @@ Lower bids = earlier access to funds. Higher patience = bonus surplus payments!
 |---------|-----------------|
 | **Ethereum Mainnet** | `0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF` |
 
-This is the official MNEE ERC-20 stablecoin required by the hackathon. Our demo uses an **Anvil fork of mainnet**, so this exact contract is available at the same address.
+This is the official MNEE ERC-20 stablecoin required by the hackathon.
+
+- **Production target:** Ethereum mainnet uses the official MNEE address above.
+- **Sepolia + local demos:** we use **MockMNEE** because there is no official MNEE deployment on testnets, and demo accounts on a fork do not hold real MNEE.
 
 ### Protocol Contracts
 
@@ -121,8 +127,8 @@ This is the official MNEE ERC-20 stablecoin required by the hackathon. Our demo 
 
 | Environment | Command | Notes |
 |-------------|---------|-------|
-| **Anvil Fork (Demo)** | `node scripts/deploy-fork.js` | Uses real MNEE, local testing |
-| **Sepolia Testnet** | `node scripts/deploy.js` | Uses MockMNEE for testing |
+| **Anvil Fork (Demo)** | `bash demo.sh` | Forks mainnet + deploys MockMNEE locally + seeds full lifecycle |
+| **Sepolia Testnet** | `node scripts/deploy.js` | Deploys MockMNEE + protocol contracts |
 | **Ethereum Mainnet** | Update RPC & deploy | Production with real MNEE |
 
 ---
@@ -144,16 +150,9 @@ git clone https://github.com/ki3ani/rosca-protocol.git
 cd rosca-protocol
 npm install
 
-# Terminal 1: Start Anvil fork
+# One-command demo (fork + deploy + seed + frontend)
 export MAINNET_RPC_URL="https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY"
-anvil --fork-url $MAINNET_RPC_URL --chain-id 1 --auto-impersonate
-
-# Terminal 2: Deploy & run
-node scripts/deploy-fork.js
-cd frontend && npm install
-npm run seed:demo          # Generate 50+ realistic circles
-cp .env.demo .env.local
-npm run dev
+bash demo.sh
 ```
 
 ### Option B: Sepolia Testnet
@@ -283,7 +282,11 @@ ROSCA Protocol demonstrates programmable money through:
 
 ### Use of MNEE
 
-All financial operations use the official MNEE stablecoin (`0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF`):
+In production, all financial operations use the official MNEE stablecoin (`0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF`).
+
+For Sepolia and the local fork demo, we use **MockMNEE** (same ERC-20 interface/flows) because there is no official MNEE testnet deployment.
+
+Financial operations covered:
 
 - ✅ Collateral deposits
 - ✅ Round contributions  
@@ -319,12 +322,3 @@ All financial operations use the official MNEE stablecoin (`0x8ccedbAe4916b79da7
 MIT License - see [LICENSE](LICENSE) for details.
 
 ---
-
-## Links
-
-- **GitHub:** [github.com/ki3ani/rosca-protocol](https://github.com/ki3ani/rosca-protocol)
-- **Demo Guide:** [README_DEMO.md](README_DEMO.md)
-
----
-
-Built with ❤️ for the **MNEE Hackathon 2026**
