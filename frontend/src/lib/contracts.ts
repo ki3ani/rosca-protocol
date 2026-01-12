@@ -2191,11 +2191,16 @@ export const contracts = {
   }
 } as const;
 
-// Deployed addresses on Sepolia (Testnet)
-// NOTE: For production/mainnet, replace MockMNEE with the official MNEE ERC-20 contract:
+// Contract addresses - reads from env vars (for local fork) or falls back to Sepolia defaults
 // MNEE Mainnet: 0x8ccedbAe4916b79da7F3F612EfB2EB93A2bFD6cF
-export const addresses = {
+const SEPOLIA_ADDRESSES = {
   MockMNEE: '0x51CE39df3fd071F411cA107d4adb428F2A688E2b',
   ReputationRegistry: '0x19b4B1D19C2900dBf6Ef5035F1a34Ba32A9FCB34',
   ROSCAFactory: '0xD53725051cd36656966f024f239f9222A7Ba03aB',
+};
+
+export const addresses = {
+  MockMNEE: process.env.NEXT_PUBLIC_MNEE_ADDRESS || SEPOLIA_ADDRESSES.MockMNEE,
+  ReputationRegistry: process.env.NEXT_PUBLIC_REPUTATION_ADDRESS || SEPOLIA_ADDRESSES.ReputationRegistry,
+  ROSCAFactory: process.env.NEXT_PUBLIC_FACTORY_ADDRESS || SEPOLIA_ADDRESSES.ROSCAFactory,
 } as const;

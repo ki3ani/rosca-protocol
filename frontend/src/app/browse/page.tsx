@@ -515,7 +515,7 @@ export default function BrowsePage() {
   const { data: roscaAddresses, isLoading, error } = useAllROSCAs();
   const { isArchived, toggleArchive } = useArchive();
   const { address } = useAccount();
-  const { discoverROSCAs, loading: aiLoading, result: aiResult } = useROSCADiscovery();
+  const { searchMatches, loading: aiLoading, matches: aiResult } = useROSCADiscovery();
 
   useEffect(() => {
     setMounted(true);
@@ -542,7 +542,7 @@ export default function BrowsePage() {
     const query = `Looking for a circle for ${goalText}. ${amountText} ${timeText}. ${sizeText}. Risk tolerance: ${finderForm.riskLevel}.`;
 
     try {
-      await discoverROSCAs(query);
+      await searchMatches(query);
       setShowFinder(false);
     } catch (e) {
       console.error("Search failed:", e);
@@ -632,7 +632,11 @@ export default function BrowsePage() {
                 <span>✨</span>
                 Recommended for You
               </h2>
-              <p className="text-sm text-slate-500">{aiResult.explanation}</p>
+              <p className="text-sm text-slate-500">
+                {aiResult.matches?.length
+                  ? `Found ${aiResult.matches.length} circle${aiResult.matches.length > 1 ? 's' : ''} matching your goals`
+                  : aiResult.suggestion?.reasoning || "Based on your preferences"}
+              </p>
             </div>
             <button
               onClick={() => setShowFinder(true)}

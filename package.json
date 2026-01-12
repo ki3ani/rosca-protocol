@@ -4,6 +4,7 @@
   "description": "ROSCA Protocol - Trustless savings circles on Ethereum",
   "scripts": {
     "compile": "node scripts/compile.js",
+    "demo": "bash demo.sh",
     "test": "node test/test.js",
     "deploy": "node scripts/deploy.js"
   },
