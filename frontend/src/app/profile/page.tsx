@@ -263,12 +263,15 @@ export default function ProfilePage() {
   const { mint, isPending: isMinting, isSuccess: mintSuccess, hash: mintHash, error: mintError, isConfigured: isTokenConfigured } = useMintMNEE();
   const { archivedAddresses, toggleArchive, isArchived } = useArchive();
 
+  // Check if factory is configured (not zero address)
+  const isFactoryConfigured = addresses.ROSCAFactory !== "0x0000000000000000000000000000000000000000";
+
   const { data: memberROSCAs, isLoading: roscasLoading } = useReadContract({
     address: addresses.ROSCAFactory as `0x${string}`,
     abi: contracts.ROSCAFactory.abi,
     functionName: "getMemberROSCAs",
     args: [address as `0x${string}`],
-    query: { enabled: !!address },
+    query: { enabled: !!address && isFactoryConfigured },
   });
 
   const { data: creatorROSCAs } = useReadContract({
@@ -276,7 +279,7 @@ export default function ProfilePage() {
     abi: contracts.ROSCAFactory.abi,
     functionName: "getCreatorROSCAs",
     args: [address as `0x${string}`],
-    query: { enabled: !!address },
+    query: { enabled: !!address && isFactoryConfigured },
   });
 
   useEffect(() => {
